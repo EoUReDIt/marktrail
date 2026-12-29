@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "names": {
+    "blood": {
+      "path": "C:\\Users\\Michael\\AppData\\Local\\Programs\\Blood\\bin\\blood.exe",
+      "kind": "tool",
+      "addedAt": "2026-12-28T12:37:41.782Z",
+      "note": "Blood CLI"
+    },
+    "marktrail": {
+      "path": "F:\\020 DEV Space\\Marktrail",
+      "kind": "project",
+      "addedAt": "2026-12-28T12:52:43.019Z",
+      "note": "the Marktrail project"
+    },
+    "src": {
+      "path": "F:\\020 DEV Space\\Marktrail\\src",
+      "kind": "dir",
+      "addedAt": "2026-12-28T12:52:43.063Z"
+    }
+  }
+}
