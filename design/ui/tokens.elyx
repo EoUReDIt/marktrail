@@ -1,0 +1,40 @@
+// Marktrail web UI design tokens (dark theme).
+file {}
+
+export colors = tokens {
+  canvas: #0a0f1c,
+  sidebar: #0c1222,
+  panel: #10192d,
+  elevated: #16213a,
+  inset: #0b1324,
+  border: #1d2a45,
+  borderStrong: #2b3c5f,
+  text: #e8eefc,
+  muted: #8fa0bf,
+  faint: #5e6f90,
+  accent: #5b8cff,
+  accentBright: #7aa2ff,
+  accentDeep: #24408e,
+  accentSoft: #16264d,
+  green: #34d399,
+  greenSoft: #0e2e27,
+  amber: #fbbf24,
+  amberSoft: #35280c,
+  red: #f87171,
+  redSoft: #3a171b,
+  violet: #a78bfa,
+  violetSoft: #241d47,
+  sky: #38bdf8,
+  skySoft: #0d2a3d,
+  slate: #7c8aa5,
+  slateSoft: #19243a,
+  white: #ffffff
+}
+
+export radius = tokens {
+  sm: 6px,
+  md: 10px,
+  lg: 14px,
+  xl: 18px,
+  pill: 999px
+}

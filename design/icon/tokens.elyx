@@ -1,0 +1,12 @@
+// Marktrail tray icon tokens (matches the web UI dark theme accents).
+file {}
+
+export colors = tokens {
+  accentBright: #7aa2ff,
+  accent: #5b8cff,
+  accentDeep: #24408e,
+  navy: #10192d,
+  navyDeep: #0a0f1c,
+  white: #ffffff,
+  green: #34d399
+}

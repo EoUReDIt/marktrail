@@ -1,0 +1,845 @@
+// Marktrail web UI redesign — desktop screen (1440 x 900), dark theme.
+// Top bar + project sidebar + change list + detail pane + console drawer.
+import "tokens.elyx" as t
+
+screen = frame {
+  width: 1440px,
+  height: 900px,
+  fill: t.colors.canvas,
+  layout: {stack: {direction: .column}},
+  overflow: .clip,
+  children: [topbar, body, consoleDrawer],
+
+  topbar = frame {
+    width: 100%,
+    height: 56px,
+    fill: t.colors.sidebar,
+    border: {color: t.colors.border, width: 1px, position: .inside},
+    padding: [0px, 20px],
+    layout: {stack: {direction: .row, align-items: .center, justify-content: .space-between}},
+    children: [topLeft, topRight],
+
+    topLeft = frame {
+      layout: {stack: {direction: .row, align-items: .center, item-gap: 12px}},
+      children: [brandMark, brandName, crumbSep, crumbProject]
+    }
+    topRight = frame {
+      layout: {stack: {direction: .row, align-items: .center, item-gap: 10px}},
+      children: [topSummary, consoleBtn]
+    }
+
+    brandMark = frame {
+      width: 28px,
+      height: 28px,
+      corner-radius: t.radius.sm,
+      fill: t.colors.accent,
+      layout: {stack: {justify-content: .center, align-items: .center}},
+      children: [brandGlyph]
+    }
+    brandGlyph = text {
+      contents: "M",
+      font-size: 15,
+      font-style: "Bold",
+      fill: t.colors.white
+    }
+    brandName = text {
+      contents: "Marktrail",
+      font-size: 16,
+      font-style: "Bold",
+      fill: t.colors.text
+    }
+    crumbSep = text {
+      contents: "/",
+      font-size: 14,
+      fill: t.colors.faint
+    }
+    crumbProject = text {
+      contents: "marktrail",
+      font-size: 14,
+      font-style: "Medium",
+      fill: t.colors.muted
+    }
+    topSummary = frame {
+      layout: {stack: {direction: .row, align-items: .center, item-gap: 8px}},
+      children: [sumActive, sumReview]
+    }
+    sumActive = frame {
+      height: 26px,
+      corner-radius: t.radius.pill,
+      fill: t.colors.skySoft,
+      padding: [0px, 12px],
+      layout: {stack: {direction: .row, align-items: .center, item-gap: 6px}},
+      children: [sumActiveDot, sumActiveText]
+    }
+    sumActiveDot = frame {width: 6px, height: 6px, corner-radius: 3px, fill: t.colors.sky}
+    sumActiveText = text {contents: "2 in progress", font-size: 12, font-style: "Medium", fill: t.colors.sky}
+    sumReview = frame {
+      height: 26px,
+      corner-radius: t.radius.pill,
+      fill: t.colors.violetSoft,
+      padding: [0px, 12px],
+      layout: {stack: {direction: .row, align-items: .center, item-gap: 6px}},
+      children: [sumReviewDot, sumReviewText]
+    }
+    sumReviewDot = frame {width: 6px, height: 6px, corner-radius: 3px, fill: t.colors.violet}
+    sumReviewText = text {contents: "1 for review", font-size: 12, font-style: "Medium", fill: t.colors.violet}
+    consoleBtn = frame {
+      height: 32px,
+      corner-radius: t.radius.sm,
+      fill: t.colors.elevated,
+      border: {color: t.colors.borderStrong, width: 1px, position: .inside},
+      padding: [0px, 12px],
+      layout: {stack: {direction: .row, align-items: .center, item-gap: 6px}},
+      children: [consoleGlyph, consoleLabel]
+    }
+    consoleGlyph = text {contents: "›_", font-size: 13, font-style: "Bold", fill: t.colors.accentBright, font-family: "Consolas"}
+    consoleLabel = text {contents: "Console", font-size: 12.5, font-style: "Medium", fill: t.colors.text}
+  }
+
+  body = frame {
+    width: 100%,
+    height: 644px,
+    layout: {stack: {direction: .row}},
+    children: [sidebar, main, detail]
+  }
+
+  sidebar = frame {
+    width: 260px,
+    height: 100%,
+    fill: t.colors.sidebar,
+    border: {color: t.colors.border, width: 1px, position: .inside},
+    padding: [18px, 14px],
+    layout: {stack: {direction: .column, item-gap: 16px}},
+    children: [projectsBlock, toolsBlock, registerCard],
+
+    projectsBlock = frame {
+      width: 100%,
+      layout: {stack: {direction: .column, item-gap: 6px}},
+      children: [projectsHead, projSelected, projGrammar, projSage, projSiren],
+
+      projectsHead = frame {
+        width: 100%,
+        padding: [0px, 4px, 6px, 4px],
+        layout: {stack: {direction: .row, align-items: .center, justify-content: .space-between}},
+        children: [projectsLabel, projectsCount]
+      }
+      projectsLabel = text {
+        contents: "PROJECTS",
+        font-size: 11,
+        font-style: "SemiBold",
+        letter-spacing: 8%,
+        fill: t.colors.faint
+      }
+      projectsCount = text {contents: "4", font-size: 11, font-style: "Medium", fill: t.colors.faint}
+
+      projSelected = frame {
+        width: 100%,
+        height: 54px,
+        corner-radius: t.radius.md,
+        fill: t.colors.accentSoft,
+        border: {color: t.colors.accentDeep, width: 1px, position: .inside},
+        padding: [0px, 10px],
+        layout: {stack: {direction: .row, align-items: .center, item-gap: 10px}},
+        children: [projSelIco, projSelMeta, projSelBadge]
+      }
+      projSelIco = frame {
+        width: 30px,
+        height: 30px,
+        corner-radius: 8px,
+        fill: t.colors.accent,
+        layout: {stack: {justify-content: .center, align-items: .center}},
+        children: [projSelIcoText]
+      }
+      projSelIcoText = text {contents: "M", font-size: 13, font-style: "Bold", fill: t.colors.white}
+      projSelMeta = frame {
+        layout: {stack: {direction: .column, item-gap: 2px}},
+        children: [projSelName, projSelStat]
+      }
+      projSelName = text {contents: "marktrail", font-size: 13.5, font-style: "SemiBold", fill: t.colors.text}
+      projSelStat = text {contents: "2 in progress · 41 total", font-size: 11.5, fill: t.colors.muted}
+      projSelBadge = frame {width: 8px, height: 8px, corner-radius: 4px, fill: t.colors.sky}
+
+      projGrammar = frame {
+        width: 100%,
+        height: 54px,
+        corner-radius: t.radius.md,
+        padding: [0px, 10px],
+        layout: {stack: {direction: .row, align-items: .center, item-gap: 10px}},
+        children: [gramIco, gramMeta, gramDot]
+      }
+      gramIco = frame {
+        width: 30px,
+        height: 30px,
+        corner-radius: 8px,
+        fill: t.colors.elevated,
+        layout: {stack: {justify-content: .center, align-items: .center}},
+        children: [gramIcoText]
+      }
+      gramIcoText = text {contents: "G", font-size: 13, font-style: "Bold", fill: t.colors.muted}
+      gramMeta = frame {
+        layout: {stack: {direction: .column, item-gap: 2px}},
+        children: [gramName, gramStat]
+      }
+      gramName = text {contents: "grammar", font-size: 13.5, font-style: "SemiBold", fill: t.colors.text}
+      gramStat = text {contents: "1 in progress · 12 total", font-size: 11.5, fill: t.colors.muted}
+      gramDot = frame {width: 8px, height: 8px, corner-radius: 4px, fill: t.colors.green}
+
+      projSage = frame {
+        width: 100%,
+        height: 54px,
+        corner-radius: t.radius.md,
+        padding: [0px, 10px],
+        layout: {stack: {direction: .row, align-items: .center, item-gap: 10px}},
+        children: [sageIco, sageMeta, sageDot]
+      }
+      sageIco = frame {
+        width: 30px,
+        height: 30px,
+        corner-radius: 8px,
+        fill: t.colors.elevated,
+        layout: {stack: {justify-content: .center, align-items: .center}},
+        children: [sageIcoText]
+      }
+      sageIcoText = text {contents: "S", font-size: 13, font-style: "Bold", fill: t.colors.muted}
+      sageMeta = frame {
+        layout: {stack: {direction: .column, item-gap: 2px}},
+        children: [sageName, sageStat]
+      }
+      sageName = text {contents: "sage", font-size: 13.5, font-style: "SemiBold", fill: t.colors.text}
+      sageStat = text {contents: "0 in progress · 8 total", font-size: 11.5, fill: t.colors.muted}
+      sageDot = frame {width: 8px, height: 8px, corner-radius: 4px, fill: t.colors.green}
+
+      projSiren = frame {
+        width: 100%,
+        height: 54px,
+        corner-radius: t.radius.md,
+        padding: [0px, 10px],
+        layout: {stack: {direction: .row, align-items: .center, item-gap: 10px}},
+        children: [sirenIco, sirenMeta, sirenDot]
+      }
+      sirenIco = frame {
+        width: 30px,
+        height: 30px,
+        corner-radius: 8px,
+        fill: t.colors.elevated,
+        layout: {stack: {justify-content: .center, align-items: .center}},
+        children: [sirenIcoText]
+      }
+      sirenIcoText = text {contents: "S", font-size: 13, font-style: "Bold", fill: t.colors.muted}
+      sirenMeta = frame {
+        layout: {stack: {direction: .column, item-gap: 2px}},
+        children: [sirenName, sirenStat]
+      }
+      sirenName = text {contents: "siren", font-size: 13.5, font-style: "SemiBold", fill: t.colors.text}
+      sirenStat = text {contents: "missing root", font-size: 11.5, fill: t.colors.red}
+      sirenDot = frame {width: 8px, height: 8px, corner-radius: 4px, fill: t.colors.red}
+    }
+
+    toolsBlock = frame {
+      width: 100%,
+      layout: {stack: {direction: .column, item-gap: 8px}},
+      children: [toolsLabel, toolsRow1, toolsRow2],
+
+      toolsLabel = text {
+        contents: "TOOLS",
+        font-size: 11,
+        font-style: "SemiBold",
+        letter-spacing: 8%,
+        fill: t.colors.faint,
+        left: 4px
+      }
+      toolsRow1 = frame {
+        width: 100%,
+        layout: {stack: {direction: .row, item-gap: 8px}},
+        children: [toolTerm, toolEdit]
+      }
+      toolTerm = frame {
+        width: 112px,
+        height: 38px,
+        corner-radius: t.radius.sm,
+        fill: t.colors.elevated,
+        border: {color: t.colors.border, width: 1px, position: .inside},
+        layout: {stack: {justify-content: .center, align-items: .center}},
+        children: [toolTermText]
+      }
+      toolTermText = text {contents: "Terminal", font-size: 12.5, font-style: "Medium", fill: t.colors.text}
+      toolEdit = frame {
+        width: 112px,
+        height: 38px,
+        corner-radius: t.radius.sm,
+        fill: t.colors.elevated,
+        border: {color: t.colors.border, width: 1px, position: .inside},
+        layout: {stack: {justify-content: .center, align-items: .center}},
+        children: [toolEditText]
+      }
+      toolEditText = text {contents: "Edit", font-size: 12.5, font-style: "Medium", fill: t.colors.text}
+      toolsRow2 = frame {
+        width: 100%,
+        layout: {stack: {direction: .row, item-gap: 8px}},
+        children: [toolFeedback, toolConnect]
+      }
+      toolFeedback = frame {
+        width: 112px,
+        height: 38px,
+        corner-radius: t.radius.sm,
+        fill: t.colors.elevated,
+        border: {color: t.colors.border, width: 1px, position: .inside},
+        layout: {stack: {justify-content: .center, align-items: .center}},
+        children: [toolFeedbackText]
+      }
+      toolFeedbackText = text {contents: "Feedback", font-size: 12.5, font-style: "Medium", fill: t.colors.text}
+      toolConnect = frame {
+        width: 112px,
+        height: 38px,
+        corner-radius: t.radius.sm,
+        fill: t.colors.elevated,
+        border: {color: t.colors.border, width: 1px, position: .inside},
+        layout: {stack: {justify-content: .center, align-items: .center}},
+        children: [toolConnectText]
+      }
+      toolConnectText = text {contents: "Connect", font-size: 12.5, font-style: "Medium", fill: t.colors.text}
+    }
+
+    registerCard = frame {
+      width: 100%,
+      corner-radius: t.radius.md,
+      fill: t.colors.panel,
+      border: {color: t.colors.border, width: 1px, position: .inside},
+      padding: 12px,
+      layout: {stack: {direction: .column, item-gap: 8px}},
+      children: [regTitle, regField, regRoot, regBtn],
+
+      regTitle = text {contents: "+ Register project", font-size: 12.5, font-style: "SemiBold", fill: t.colors.text}
+      regField = frame {
+        width: 100%,
+        height: 30px,
+        corner-radius: t.radius.sm,
+        fill: t.colors.inset,
+        border: {color: t.colors.border, width: 1px, position: .inside},
+        padding: [0px, 8px],
+        layout: {stack: {direction: .row, align-items: .center}},
+        children: [regFieldText]
+      }
+      regFieldText = text {contents: "project name", font-size: 12, fill: t.colors.faint}
+      regRoot = frame {
+        width: 100%,
+        height: 30px,
+        corner-radius: t.radius.sm,
+        fill: t.colors.inset,
+        border: {color: t.colors.border, width: 1px, position: .inside},
+        padding: [0px, 8px],
+        layout: {stack: {direction: .row, align-items: .center}},
+        children: [regRootText]
+      }
+      regRootText = text {contents: "C:\\path\\to\\project", font-size: 12, fill: t.colors.faint, font-family: "Consolas"}
+      regBtn = frame {
+        width: 100%,
+        height: 32px,
+        corner-radius: t.radius.sm,
+        fill: t.colors.accentDeep,
+        layout: {stack: {justify-content: .center, align-items: .center}},
+        children: [regBtnText]
+      }
+      regBtnText = text {contents: "Register", font-size: 12.5, font-style: "SemiBold", fill: t.colors.white}
+    }
+  }
+
+  main = frame {
+    width: 760px,
+    height: 100%,
+    fill: t.colors.canvas,
+    layout: {stack: {direction: .column}},
+    children: [mainHead, filterRow, changesList],
+
+    mainHead = frame {
+      width: 100%,
+      padding: [20px, 22px, 12px, 22px],
+      layout: {stack: {direction: .row, align-items: .center, justify-content: .space-between}},
+      children: [mainTitleGroup, searchBox],
+
+      mainTitleGroup = frame {
+        layout: {stack: {direction: .column, item-gap: 3px}},
+        children: [mainTitle, mainSub]
+      }
+      mainTitle = text {contents: "Changes", font-size: 20, font-style: "Bold", fill: t.colors.text}
+      mainSub = text {contents: "marktrail · newest 30 of 41 · 2 files ignored (.gitignore)", font-size: 12, fill: t.colors.muted}
+
+      searchBox = frame {
+        width: 220px,
+        height: 34px,
+        corner-radius: t.radius.sm,
+        fill: t.colors.panel,
+        border: {color: t.colors.border, width: 1px, position: .inside},
+        padding: [0px, 10px],
+        layout: {stack: {direction: .row, align-items: .center, item-gap: 8px}},
+        children: [searchGlyph, searchText]
+      }
+      searchGlyph = text {contents: "⌕", font-size: 15, fill: t.colors.faint}
+      searchText = text {contents: "Search changes…", font-size: 12.5, fill: t.colors.faint}
+    }
+
+    filterRow = frame {
+      width: 100%,
+      padding: [0px, 22px, 14px, 22px],
+      layout: {stack: {direction: .row, align-items: .center, item-gap: 8px}},
+      children: [chipAll, chipProg, chipChecked, chipReview, chipApproved],
+
+      chipAll = frame {
+        height: 28px, corner-radius: t.radius.pill, fill: t.colors.accentDeep,
+        padding: [0px, 13px], layout: {stack: {direction: .row, align-items: .center, item-gap: 5px}},
+        children: [chipAllText]
+      }
+      chipAllText = text {contents: "All  41", font-size: 12, font-style: "SemiBold", fill: t.colors.white}
+      chipProg = frame {
+        height: 28px, corner-radius: t.radius.pill, fill: t.colors.panel,
+        border: {color: t.colors.border, width: 1px, position: .inside},
+        padding: [0px, 13px], layout: {stack: {direction: .row, align-items: .center}},
+        children: [chipProgText]
+      }
+      chipProgText = text {contents: "In Progress  2", font-size: 12, fill: t.colors.muted}
+      chipChecked = frame {
+        height: 28px, corner-radius: t.radius.pill, fill: t.colors.panel,
+        border: {color: t.colors.border, width: 1px, position: .inside},
+        padding: [0px, 13px], layout: {stack: {direction: .row, align-items: .center}},
+        children: [chipCheckedText]
+      }
+      chipCheckedText = text {contents: "Checked  1", font-size: 12, fill: t.colors.muted}
+      chipReview = frame {
+        height: 28px, corner-radius: t.radius.pill, fill: t.colors.panel,
+        border: {color: t.colors.border, width: 1px, position: .inside},
+        padding: [0px, 13px], layout: {stack: {direction: .row, align-items: .center}},
+        children: [chipReviewText]
+      }
+      chipReviewText = text {contents: "For Review  1", font-size: 12, fill: t.colors.muted}
+      chipApproved = frame {
+        height: 28px, corner-radius: t.radius.pill, fill: t.colors.panel,
+        border: {color: t.colors.border, width: 1px, position: .inside},
+        padding: [0px, 13px], layout: {stack: {direction: .row, align-items: .center}},
+        children: [chipApprovedText]
+      }
+      chipApprovedText = text {contents: "Approved  37", font-size: 12, fill: t.colors.muted}
+    }
+
+    changesList = frame {
+      width: 100%,
+      height: 100%,
+      padding: [0px, 22px, 16px, 22px],
+      layout: {stack: {direction: .column, item-gap: 6px}},
+      children: [listHead, rowSelected, row041, row047, row044, row013, row043],
+
+      listHead = frame {
+        width: 100%,
+        padding: [0px, 14px, 6px, 14px],
+        layout: {stack: {direction: .row, align-items: .center, item-gap: 12px}},
+        children: [colId, colTitle, colStatus, colActor, colWhen],
+
+        colId = text {contents: "ID", font-size: 10.5, font-style: "SemiBold", letter-spacing: 8%, fill: t.colors.faint, width: 68px}
+        colTitle = text {contents: "TITLE", font-size: 10.5, font-style: "SemiBold", letter-spacing: 8%, fill: t.colors.faint, width: 330px}
+        colStatus = text {contents: "STATUS", font-size: 10.5, font-style: "SemiBold", letter-spacing: 8%, fill: t.colors.faint, width: 112px}
+        colActor = text {contents: "ACTOR", font-size: 10.5, font-style: "SemiBold", letter-spacing: 8%, fill: t.colors.faint, width: 78px}
+        colWhen = text {contents: "UPDATED", font-size: 10.5, font-style: "SemiBold", letter-spacing: 8%, fill: t.colors.faint}
+      }
+
+      rowSelected = frame {
+        width: 100%,
+        height: 58px,
+        corner-radius: t.radius.md,
+        fill: t.colors.accentSoft,
+        border: {color: t.colors.accentDeep, width: 1px, position: .inside},
+        padding: [0px, 14px],
+        layout: {stack: {direction: .row, align-items: .center, item-gap: 12px}},
+        children: [selId, selTitle, selPill, selActor, selWhen],
+
+        selId = text {contents: "CHG-049", font-size: 12.5, fill: t.colors.accentBright, font-family: "Consolas", width: 68px}
+        selTitle = text {contents: "Redesign the web UI with Elyx", font-size: 13.5, font-style: "SemiBold", fill: t.colors.text, width: 330px, line-height: 1.3}
+        selPill = frame {
+          width: 104px, height: 24px, corner-radius: t.radius.pill, fill: t.colors.skySoft,
+          layout: {stack: {justify-content: .center, align-items: .center}},
+          children: [selPillText]
+        }
+        selPillText = text {contents: "In Progress", font-size: 11.5, font-style: "SemiBold", fill: t.colors.sky}
+        selActor = text {contents: "agent", font-size: 12.5, fill: t.colors.muted, width: 78px}
+        selWhen = text {contents: "just now", font-size: 12, fill: t.colors.muted}
+      }
+
+      row041 = frame {
+        width: 100%,
+        height: 58px,
+        corner-radius: t.radius.md,
+        fill: t.colors.panel,
+        border: {color: t.colors.border, width: 1px, position: .inside},
+        padding: [0px, 14px],
+        layout: {stack: {direction: .row, align-items: .center, item-gap: 12px}},
+        children: [r041Id, r041Title, r041Pill, r041Actor, r041When],
+
+        r041Id = text {contents: "CHG-041", font-size: 12.5, fill: t.colors.faint, font-family: "Consolas", width: 68px}
+        r041Title = text {contents: "Marktrail v4.18 A1: ConPTY capture in termport", font-size: 13, fill: t.colors.text, width: 330px}
+        r041Pill = frame {
+          width: 104px, height: 24px, corner-radius: t.radius.pill, fill: t.colors.skySoft,
+          layout: {stack: {justify-content: .center, align-items: .center}},
+          children: [r041PillText]
+        }
+        r041PillText = text {contents: "In Progress", font-size: 11.5, font-style: "SemiBold", fill: t.colors.sky}
+        r041Actor = text {contents: "agent", font-size: 12.5, fill: t.colors.muted, width: 78px}
+        r041When = text {contents: "24m ago", font-size: 12, fill: t.colors.muted}
+      }
+
+      row047 = frame {
+        width: 100%,
+        height: 58px,
+        corner-radius: t.radius.md,
+        fill: t.colors.panel,
+        border: {color: t.colors.border, width: 1px, position: .inside},
+        padding: [0px, 14px],
+        layout: {stack: {direction: .row, align-items: .center, item-gap: 12px}},
+        children: [r047Id, r047Title, r047Pill, r047Actor, r047When],
+
+        r047Id = text {contents: "CHG-047", font-size: 12.5, fill: t.colors.faint, font-family: "Consolas", width: 68px}
+        r047Title = text {contents: "Finish default-project removal (server + CLI + UI)", font-size: 13, fill: t.colors.text, width: 330px}
+        r047Pill = frame {
+          width: 104px, height: 24px, corner-radius: t.radius.pill, fill: t.colors.slateSoft,
+          layout: {stack: {justify-content: .center, align-items: .center}},
+          children: [r047PillText]
+        }
+        r047PillText = text {contents: "Approved", font-size: 11.5, font-style: "SemiBold", fill: t.colors.slate}
+        r047Actor = text {contents: "agent", font-size: 12.5, fill: t.colors.muted, width: 78px}
+        r047When = text {contents: "25m ago", font-size: 12, fill: t.colors.muted}
+      }
+
+      row044 = frame {
+        width: 100%,
+        height: 58px,
+        corner-radius: t.radius.md,
+        fill: t.colors.panel,
+        border: {color: t.colors.border, width: 1px, position: .inside},
+        padding: [0px, 14px],
+        layout: {stack: {direction: .row, align-items: .center, item-gap: 12px}},
+        children: [r044Id, r044Title, r044Pill, r044Actor, r044When],
+
+        r044Id = text {contents: "CHG-044", font-size: 12.5, fill: t.colors.faint, font-family: "Consolas", width: 68px}
+        r044Title = text {contents: "Route UI command output to the console", font-size: 13, fill: t.colors.text, width: 330px}
+        r044Pill = frame {
+          width: 104px, height: 24px, corner-radius: t.radius.pill, fill: t.colors.violetSoft,
+          layout: {stack: {justify-content: .center, align-items: .center}},
+          children: [r044PillText]
+        }
+        r044PillText = text {contents: "For Review", font-size: 11.5, font-style: "SemiBold", fill: t.colors.violet}
+        r044Actor = text {contents: "agent", font-size: 12.5, fill: t.colors.muted, width: 78px}
+        r044When = text {contents: "41m ago", font-size: 12, fill: t.colors.muted}
+      }
+
+      row013 = frame {
+        width: 100%,
+        height: 58px,
+        corner-radius: t.radius.md,
+        fill: t.colors.panel,
+        border: {color: t.colors.border, width: 1px, position: .inside},
+        padding: [0px, 14px],
+        layout: {stack: {direction: .row, align-items: .center, item-gap: 12px}},
+        children: [r013Id, r013Title, r013Pill, r013Actor, r013When],
+
+        r013Id = text {contents: "CHG-013", font-size: 12.5, fill: t.colors.faint, font-family: "Consolas", width: 68px}
+        r013Title = text {contents: "v4.7.1: friction resolutions", font-size: 13, fill: t.colors.text, width: 330px}
+        r013Pill = frame {
+          width: 104px, height: 24px, corner-radius: t.radius.pill, fill: t.colors.slateSoft,
+          layout: {stack: {justify-content: .center, align-items: .center}},
+          children: [r013PillText]
+        }
+        r013PillText = text {contents: "Approved", font-size: 11.5, font-style: "SemiBold", fill: t.colors.slate}
+        r013Actor = text {contents: "agent", font-size: 12.5, fill: t.colors.muted, width: 78px}
+        r013When = text {contents: "1h ago", font-size: 12, fill: t.colors.muted}
+      }
+
+      row043 = frame {
+        width: 100%,
+        height: 58px,
+        corner-radius: t.radius.md,
+        fill: t.colors.panel,
+        border: {color: t.colors.border, width: 1px, position: .inside},
+        padding: [0px, 14px],
+        layout: {stack: {direction: .row, align-items: .center, item-gap: 12px}},
+        children: [r043Id, r043Title, r043Pill, r043Actor, r043When],
+
+        r043Id = text {contents: "CHG-043", font-size: 12.5, fill: t.colors.faint, font-family: "Consolas", width: 68px}
+        r043Title = text {contents: "v4.18 A3: xterm.js console component in the web UI", font-size: 13, fill: t.colors.text, width: 330px}
+        r043Pill = frame {
+          width: 104px, height: 24px, corner-radius: t.radius.pill, fill: t.colors.violetSoft,
+          layout: {stack: {justify-content: .center, align-items: .center}},
+          children: [r043PillText]
+        }
+        r043PillText = text {contents: "For Review", font-size: 11.5, font-style: "SemiBold", fill: t.colors.violet}
+        r043Actor = text {contents: "agent", font-size: 12.5, fill: t.colors.muted, width: 78px}
+        r043When = text {contents: "1h ago", font-size: 12, fill: t.colors.muted}
+      }
+    }
+  }
+
+  detail = frame {
+    width: 420px,
+    height: 100%,
+    fill: t.colors.sidebar,
+    border: {color: t.colors.border, width: 1px, position: .inside},
+    layout: {stack: {direction: .column}},
+    children: [detailHead, detailActions, detailBody],
+
+    detailHead = frame {
+      width: 100%,
+      padding: [20px, 20px, 14px, 20px],
+      layout: {stack: {direction: .column, item-gap: 8px}},
+      children: [detailTop, detailTitle, detailSub],
+
+      detailTop = frame {
+        width: 100%,
+        layout: {stack: {direction: .row, align-items: .center, justify-content: .space-between}},
+        children: [detailId, detailPill]
+      }
+      detailId = text {contents: "CHG-049", font-size: 12, fill: t.colors.accentBright, font-family: "Consolas"}
+      detailPill = frame {
+        width: 100px, height: 24px, corner-radius: t.radius.pill, fill: t.colors.skySoft,
+        layout: {stack: {justify-content: .center, align-items: .center}},
+        children: [detailPillText]
+      }
+      detailPillText = text {contents: "In Progress", font-size: 11.5, font-style: "SemiBold", fill: t.colors.sky}
+      detailTitle = text {
+        contents: "Redesign the web UI with Elyx",
+        font-size: 18,
+        font-style: "Bold",
+        fill: t.colors.text,
+        width: 100%,
+        line-height: 1.25
+      }
+      detailSub = text {contents: "agent · updated just now · branch workspace", font-size: 12, fill: t.colors.muted}
+    }
+
+    detailActions = frame {
+      width: 100%,
+      padding: [0px, 20px, 16px, 20px],
+      layout: {stack: {direction: .row, align-items: .center, item-gap: 8px}},
+      children: [actSync, actVerify, actSubmit, actApprove],
+
+      actSync = frame {
+        height: 34px, corner-radius: t.radius.sm, fill: t.colors.elevated,
+        border: {color: t.colors.borderStrong, width: 1px, position: .inside},
+        padding: [0px, 12px], layout: {stack: {justify-content: .center, align-items: .center}},
+        children: [actSyncText]
+      }
+      actSyncText = text {contents: "Snapshot", font-size: 12.5, font-style: "Medium", fill: t.colors.text}
+      actVerify = frame {
+        height: 34px, corner-radius: t.radius.sm, fill: t.colors.elevated,
+        border: {color: t.colors.borderStrong, width: 1px, position: .inside},
+        padding: [0px, 12px], layout: {stack: {justify-content: .center, align-items: .center}},
+        children: [actVerifyText]
+      }
+      actVerifyText = text {contents: "Run Checks", font-size: 12.5, font-style: "Medium", fill: t.colors.text}
+      actSubmit = frame {
+        height: 34px, corner-radius: t.radius.sm, fill: t.colors.elevated,
+        border: {color: t.colors.borderStrong, width: 1px, position: .inside},
+        padding: [0px, 12px], layout: {stack: {justify-content: .center, align-items: .center}},
+        children: [actSubmitText]
+      }
+      actSubmitText = text {contents: "Send for Review", font-size: 12.5, font-style: "Medium", fill: t.colors.text}
+      actApprove = frame {
+        height: 34px, corner-radius: t.radius.sm, fill: t.colors.accent,
+        padding: [0px, 14px], layout: {stack: {justify-content: .center, align-items: .center}},
+        children: [actApproveText]
+      }
+      actApproveText = text {contents: "Approve", font-size: 12.5, font-style: "SemiBold", fill: t.colors.white}
+    }
+
+    detailBody = frame {
+      width: 100%,
+      height: 100%,
+      padding: [16px, 20px, 20px, 20px],
+      border: {color: t.colors.border, width: 1px, position: .inside},
+      layout: {stack: {direction: .column, item-gap: 16px}},
+      children: [secIntent, secFiles, secChecks, secDetails, secNotes],
+
+      secIntent = frame {
+        width: 100%,
+        layout: {stack: {direction: .column, item-gap: 6px}},
+        children: [intentLabel, intentText]
+      }
+      intentLabel = text {contents: "INTENT & SCOPE", font-size: 10.5, font-style: "SemiBold", letter-spacing: 8%, fill: t.colors.faint}
+      intentText = text {
+        contents: "Redesign the Marktrail web UI using an Elyx design file, then apply the new layout and style while keeping all features and tests intact.",
+        font-size: 13,
+        fill: t.colors.text,
+        width: 100%,
+        line-height: 1.5
+      }
+
+      secFiles = frame {
+        width: 100%,
+        layout: {stack: {direction: .column, item-gap: 6px}},
+        children: [filesLabel, fileA, fileB, fileC]
+      }
+      filesLabel = text {contents: "FILES (3)", font-size: 10.5, font-style: "SemiBold", letter-spacing: 8%, fill: t.colors.faint}
+      fileA = frame {
+        width: 100%,
+        layout: {stack: {direction: .row, align-items: .center, item-gap: 8px}},
+        children: [fileAPath, fileAStat, fileAAdd, fileADel]
+      }
+      fileAPath = text {contents: "internal/server/index.html", font-size: 12, fill: t.colors.text, font-family: "Consolas", width: 230px}
+      fileAStat = text {contents: "modified", font-size: 11, fill: t.colors.muted}
+      fileAAdd = text {contents: "+248", font-size: 11.5, font-style: "Medium", fill: t.colors.green}
+      fileADel = text {contents: "-96", font-size: 11.5, font-style: "Medium", fill: t.colors.red}
+      fileB = frame {
+        width: 100%,
+        layout: {stack: {direction: .row, align-items: .center, item-gap: 8px}},
+        children: [fileBPath, fileBStat, fileBAdd]
+      }
+      fileBPath = text {contents: "design/ui/screen.elyx", font-size: 12, fill: t.colors.text, font-family: "Consolas", width: 230px}
+      fileBStat = text {contents: "added", font-size: 11, fill: t.colors.muted}
+      fileBAdd = text {contents: "+412", font-size: 11.5, font-style: "Medium", fill: t.colors.green}
+      fileC = frame {
+        width: 100%,
+        layout: {stack: {direction: .row, align-items: .center, item-gap: 8px, justify-content: .space-between}},
+        children: [fileCLeft, fileCAdd]
+      }
+      fileCLeft = frame {
+        layout: {stack: {direction: .row, align-items: .center, item-gap: 8px}},
+        children: [fileCPath, fileCStat]
+      }
+      fileCPath = text {contents: "design/ui/tokens.elyx", font-size: 12, fill: t.colors.text, font-family: "Consolas"}
+      fileCStat = text {contents: "added", font-size: 11, fill: t.colors.muted}
+      fileCAdd = text {contents: "+38", font-size: 11.5, font-style: "Medium", fill: t.colors.green}
+
+      secChecks = frame {
+        width: 100%,
+        layout: {stack: {direction: .column, item-gap: 7px}},
+        children: [checksLabel, check1, check2, check3]
+      }
+      checksLabel = text {contents: "CHECKS (3)", font-size: 10.5, font-style: "SemiBold", letter-spacing: 8%, fill: t.colors.faint}
+      check1 = frame {
+        width: 100%,
+        layout: {stack: {direction: .row, align-items: .center, item-gap: 8px}},
+        children: [check1Badge, check1Name, check1Time]
+      }
+      check1Badge = frame {
+        width: 46px, height: 20px, corner-radius: t.radius.sm, fill: t.colors.greenSoft,
+        layout: {stack: {justify-content: .center, align-items: .center}},
+        children: [check1BadgeText]
+      }
+      check1BadgeText = text {contents: "PASS", font-size: 10, font-style: "Bold", fill: t.colors.green}
+      check1Name = text {contents: "Go build (all packages)", font-size: 12.5, fill: t.colors.text, width: 240px}
+      check1Time = text {contents: "2.1s", font-size: 11, fill: t.colors.muted}
+      check2 = frame {
+        width: 100%,
+        layout: {stack: {direction: .row, align-items: .center, item-gap: 8px}},
+        children: [check2Badge, check2Name, check2Time]
+      }
+      check2Badge = frame {
+        width: 46px, height: 20px, corner-radius: t.radius.sm, fill: t.colors.greenSoft,
+        layout: {stack: {justify-content: .center, align-items: .center}},
+        children: [check2BadgeText]
+      }
+      check2BadgeText = text {contents: "PASS", font-size: 10, font-style: "Bold", fill: t.colors.green}
+      check2Name = text {contents: "Go vet (all packages)", font-size: 12.5, fill: t.colors.text, width: 240px}
+      check2Time = text {contents: "1.4s", font-size: 11, fill: t.colors.muted}
+      check3 = frame {
+        width: 100%,
+        layout: {stack: {direction: .row, align-items: .center, item-gap: 8px}},
+        children: [check3Badge, check3Name, check3Time]
+      }
+      check3Badge = frame {
+        width: 46px, height: 20px, corner-radius: t.radius.sm, fill: t.colors.greenSoft,
+        layout: {stack: {justify-content: .center, align-items: .center}},
+        children: [check3BadgeText]
+      }
+      check3BadgeText = text {contents: "PASS", font-size: 10, font-style: "Bold", fill: t.colors.green}
+      check3Name = text {contents: "Go test suite (all packages)", font-size: 12.5, fill: t.colors.text, width: 240px}
+      check3Time = text {contents: "3.0s", font-size: 11, fill: t.colors.muted}
+
+      secDetails = frame {
+        width: 100%,
+        layout: {stack: {direction: .column, item-gap: 6px}},
+        children: [detailsLabel, detailMetaRow]
+      }
+      detailsLabel = text {contents: "DETAILS", font-size: 10.5, font-style: "SemiBold", letter-spacing: 8%, fill: t.colors.faint}
+      detailMetaRow = frame {
+        width: 100%,
+        layout: {stack: {direction: .row, align-items: .center, item-gap: 8px}},
+        children: [metaBranch, metaHead, metaCreated]
+      }
+      metaBranch = frame {
+        height: 24px, corner-radius: t.radius.sm, fill: t.colors.panel,
+        border: {color: t.colors.border, width: 1px, position: .inside},
+        padding: [0px, 8px], layout: {stack: {direction: .row, align-items: .center}},
+        children: [metaBranchText]
+      }
+      metaBranchText = text {contents: "branch: workspace", font-size: 11, fill: t.colors.muted, font-family: "Consolas"}
+      metaHead = frame {
+        height: 24px, corner-radius: t.radius.sm, fill: t.colors.panel,
+        border: {color: t.colors.border, width: 1px, position: .inside},
+        padding: [0px, 8px], layout: {stack: {direction: .row, align-items: .center}},
+        children: [metaHeadText]
+      }
+      metaHeadText = text {contents: "head: snap-5358", font-size: 11, fill: t.colors.muted, font-family: "Consolas"}
+      metaCreated = frame {
+        height: 24px, corner-radius: t.radius.sm, fill: t.colors.panel,
+        border: {color: t.colors.border, width: 1px, position: .inside},
+        padding: [0px, 8px], layout: {stack: {direction: .row, align-items: .center}},
+        children: [metaCreatedText]
+      }
+      metaCreatedText = text {contents: "created just now", font-size: 11, fill: t.colors.muted}
+
+      secNotes = frame {
+        width: 100%,
+        layout: {stack: {direction: .column, item-gap: 6px}},
+        children: [notesLabel, notesText]
+      }
+      notesLabel = text {contents: "REVIEW & MEMORY NOTES", font-size: 10.5, font-style: "SemiBold", letter-spacing: 8%, fill: t.colors.faint}
+      notesText = text {
+        contents: "No review notes.",
+        font-size: 12.5,
+        fill: t.colors.faint,
+        width: 100%
+      }
+    }
+  }
+
+  consoleDrawer = frame {
+    width: 100%,
+    height: 200px,
+    fill: t.colors.panel,
+    border: {color: t.colors.border, width: 1px, position: .inside},
+    layout: {stack: {direction: .column}},
+    children: [consoleHead, consoleBody],
+
+    consoleHead = frame {
+      width: 100%,
+      height: 36px,
+      padding: [0px, 16px],
+      border: {color: t.colors.border, width: 1px, position: .inside},
+      layout: {stack: {direction: .row, align-items: .center, item-gap: 8px}},
+      children: [consoleTitle, consoleStatus, headSpacer, consoleRestart, consoleHide],
+
+      consoleTitle = text {contents: "Console", font-size: 12.5, font-style: "SemiBold", fill: t.colors.text}
+      consoleStatus = frame {
+        height: 20px, corner-radius: t.radius.pill, fill: t.colors.greenSoft,
+        padding: [0px, 9px], layout: {stack: {direction: .row, align-items: .center, item-gap: 5px}},
+        children: [consoleStatusDot, consoleStatusText]
+      }
+      consoleStatusDot = frame {width: 5px, height: 5px, corner-radius: 3px, fill: t.colors.green}
+      consoleStatusText = text {contents: "session a1b2 · pid 3412", font-size: 11, fill: t.colors.green, font-family: "Consolas"}
+      headSpacer = frame {width: 1px, height: 1px}
+      consoleRestart = text {contents: "restart", font-size: 11.5, fill: t.colors.muted}
+      consoleHide = text {contents: "▾ hide", font-size: 11.5, fill: t.colors.muted}
+    }
+
+    consoleBody = frame {
+      width: 100%,
+      height: 100%,
+      fill: t.colors.inset,
+      padding: [12px, 16px, 12px, 16px],
+      layout: {stack: {direction: .column, item-gap: 4px}},
+      children: [line1, line2, line3, line4, line5],
+
+      line1 = text {contents: "$ marktrail verify CHG-049 --actor human", font-size: 12, fill: t.colors.text, font-family: "Consolas"}
+      line2 = text {contents: "→ running trusted checks…", font-size: 12, fill: t.colors.muted, font-family: "Consolas"}
+      line3 = text {contents: "[PASS] Go build (all packages)  2.1s", font-size: 12, fill: t.colors.green, font-family: "Consolas"}
+      line4 = text {contents: "[PASS] Go vet (all packages)    1.4s", font-size: 12, fill: t.colors.green, font-family: "Consolas"}
+      line5 = text {contents: "[PASS] Go test suite (all packages)  3.0s", font-size: 12, fill: t.colors.green, font-family: "Consolas"}
+    }
+  }
+}

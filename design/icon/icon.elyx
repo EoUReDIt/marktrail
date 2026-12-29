@@ -1,0 +1,41 @@
+// Marktrail tray icon — 256 x 256 source canvas.
+// Blue rounded square with a white "M" and a green trail dot.
+// Rendered to PNG at 16/32/48/256 and packed into internal/icon/marktrail.ico.
+import "tokens.elyx" as t
+
+trayIcon = frame {
+  width: 256px,
+  height: 256px,
+  layout: {stack: {justify-content: .center, align-items: .center}},
+  children: [tile],
+
+  tile = frame {
+    width: 224px,
+    height: 224px,
+    corner-radius: 56px,
+    corner-smoothing: 0.4,
+    fill: {linear-gradient: {angle: 135deg, stops: [stop(0%, t.colors.accentBright), stop(55%, t.colors.accent), stop(100%, t.colors.accentDeep)]}},
+    border: {color: #9db9ff, width: 6px, position: .inside},
+    shadow: {drop-shadow: {offset: [0px, 8px], blur-radius: 16px, spread: 0px, color: #0a0f1c66}},
+    layout: {stack: {justify-content: .center, align-items: .center}},
+    children: [glyph, trailDot],
+
+    glyph = text {
+      contents: "M",
+      font-family: "Segoe UI",
+      font-size: 138,
+      font-style: "Bold",
+      fill: t.colors.white,
+      top: 4px
+    }
+    trailDot = shape {
+      type: .ellipse,
+      width: 28px,
+      height: 28px,
+      right: 22px,
+      bottom: 22px,
+      fill: t.colors.green,
+      border: {color: t.colors.white, width: 5px, position: .inside}
+    }
+  }
+}
