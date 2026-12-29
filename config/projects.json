@@ -1,70 +1,7 @@
 {
   "version": 1,
   "projects": [
-    {
-      "name": "marktrail",
-      "root": "F:\\020 DEV Space\\Marktrail",
-      "addedAt": "2026-12-21T09:27:07.112Z"
-    },
-    {
-      "name": "sage",
-      "root": "F:\\020 DEV Space\\Sage\\02_inbox\\Sage\\Sage-Window-Watcher",
-      "addedAt": "2026-12-21T09:28:03.024Z"
-    },
-    {
-      "name": "mcpproxy-protocol",
-      "root": "F:\\020 DEV Space\\MCPProxy-Protocol-Plugin",
-      "addedAt": "2026-12-21T10:04:04.277Z"
-    },
-    {
-      "name": "grammar",
-      "root": "F:\\020 DEV Space\\Grammar",
-      "addedAt": "2026-12-21T11:15:35.985Z"
-    },
-    {
-      "name": "siren",
-      "root": "F:\\015 AI EXTENDED\\Stock\\Echo Live\\Siren",
-      "addedAt": "2026-12-21T12:07:25.174Z"
-    },
-    {
-      "name": "mcpproxy-notch",
-      "root": "F:\\020 DEV Space\\MCPProxy-Notch",
-      "addedAt": "2026-12-22T01:46:40.516Z"
-    },
-    {
-      "name": "serena-vscode",
-      "root": "F:\\020 DEV Space\\Serena Plugins\\serena-vscode-plugin",
-      "addedAt": "2026-12-22T09:04:47.584Z"
-    },
-    {
-      "name": "personal-auto-editor",
-      "root": "F:\\020 DEV Space\\Personal Auto Editor",
-      "addedAt": "2026-12-23T08:50:04.779Z"
-    },
-    {
-      "name": "cli-router",
-      "root": "F:\\020 DEV Space\\CLI Router",
-      "addedAt": "2026-12-24T10:18:55.381Z"
-    },
-    {
-      "name": "odin-eyes",
-      "root": "C:\\Users\\Michael\\Documents\\Default Project",
-      "addedAt": "2026-12-25T02:17:45.686Z"
-    },
-    {
-      "name": "w-okada",
-      "root": "F:\\020 DEV Space\\W_Okada",
-      "addedAt": "2026-12-26T10:15:15.247Z"
-    },
-    {
-      "name": "farsight",
-      "root": "F:\\015 AI EXTENDED\\Stock\\TypeSeer\\Reproduction",
-      "addedAt": "2026-12-27T01:41:49.540Z"
-    },
-    {
-      "name": "ai-eco",
-      "root": "F:\\020 DEV Space\\AI ECO",
-      "addedAt": "2026-12-27T02:22:55.413Z"
-    }
+   
+    
   ]
 }
