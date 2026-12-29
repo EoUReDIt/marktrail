@@ -1,0 +1,1250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Marktrail</title>
+<!-- v4.18 A3: vendored xterm.js (prebuilt UMD bundles served from the Go binary
+     at /static/*; no npm, no build step). xterm.css styles the terminal,
+     xterm.js exposes window.Terminal, the addons expose AttachAddon/FitAddon. -->
+<link rel="stylesheet" href="/static/xterm.css">
+<script src="/static/xterm.js"></script>
+<script src="/static/addon-attach.js"></script>
+<script src="/static/addon-fit.js"></script>
+<!-- v4.19 redesign: the look follows design/ui/screen.elyx (Elyx design file).
+     Tokens mirror design/ui/tokens.elyx. -->
+<style>
+  :root { color-scheme: dark;
+    --canvas: #0a0f1c; --sidebar: #0c1222; --panel: #10192d; --elev: #16213a;
+    --inset: #0b1324; --border: #1d2a45; --border2: #2b3c5f;
+    --txt: #e8eefc; --muted: #8fa0bf; --faint: #5e6f90;
+    --accent: #5b8cff; --accent-bright: #7aa2ff; --accent-deep: #24408e; --accent-soft: #16264d;
+    --green: #34d399; --green-soft: #0e2e27; --amber: #fbbf24; --amber-soft: #35280c;
+    --red: #f87171; --red-soft: #3a171b; --violet: #a78bfa; --violet-soft: #241d47;
+    --sky: #38bdf8; --sky-soft: #0d2a3d; --slate: #7c8aa5; --slate-soft: #19243a;
+    --radius-sm: 6px; --radius-md: 10px; --radius-lg: 14px;
+    --mono: ui-monospace, "Cascadia Code", "Consolas", monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; font-family: "Inter", "Segoe UI", ui-sans-serif, system-ui, sans-serif;
+         background: var(--canvas); color: var(--txt); overflow: hidden; font-size: 13.5px; }
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-thumb { background: #1d2a45; border-radius: 8px; border: 2px solid transparent;
+                              background-clip: padding-box; }
+  ::-webkit-scrollbar-thumb:hover { background: #2b3c5f; background-clip: padding-box; }
+  ::-webkit-scrollbar-track { background: transparent; }
+
+  button { background: var(--elev); color: var(--txt); border: 1px solid var(--border2);
+           border-radius: var(--radius-sm); padding: 6px 12px; cursor: pointer;
+           font-size: 12.5px; font-weight: 500; font-family: inherit; transition: background .15s, border-color .15s; }
+  button:hover { background: #1e2c4a; border-color: #3a4d75; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  button.primary:hover { background: var(--accent-bright); border-color: var(--accent-bright); }
+  button.danger { background: var(--red-soft); border-color: #7f2a30; color: #fca5a5; }
+  button.ghost { background: transparent; border-color: var(--border); color: var(--muted); }
+  button.ghost:hover { color: var(--txt); background: var(--elev); border-color: var(--border2); }
+  input, select, textarea { background: var(--inset); color: var(--txt); border: 1px solid var(--border);
+                            border-radius: var(--radius-sm); padding: 7px 10px; font-size: 12.5px;
+                            font-family: inherit; }
+  input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); }
+  input::placeholder, textarea::placeholder { color: var(--faint); }
+  textarea { font-family: inherit; resize: vertical; }
+  .muted { color: var(--muted); }
+  .error { color: var(--red); font-size: 12.5px; }
+  .ok { color: var(--green); font-size: 12.5px; }
+  .eyebrow { font-size: 11px; font-weight: 600; letter-spacing: .08em; color: var(--faint);
+             text-transform: uppercase; }
+
+  /* ---------- login ---------- */
+  #login { max-width: 360px; margin: 14vh auto; background: var(--panel);
+           border: 1px solid var(--border); border-radius: 16px; padding: 28px 26px;
+           box-shadow: 0 18px 48px rgba(0,0,0,.45); }
+  #login .login-brand { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; }
+  #login h1 { font-size: 20px; margin: 0; font-weight: 700; }
+  #login .sub { color: var(--muted); font-size: 12.5px; margin-bottom: 18px; }
+  #login input { width: 100%; margin-bottom: 12px; padding: 9px 11px; }
+  #login button { width: 100%; padding: 9px 12px; }
+  #msg:not(:empty) { margin-top: 10px; }
+
+  /* ---------- top bar ---------- */
+  .topbar { height: 56px; display: flex; align-items: center; justify-content: space-between;
+            padding: 0 20px; background: var(--sidebar); border-bottom: 1px solid var(--border);
+            flex-shrink: 0; }
+  .top-left, .top-right { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .brand-mark { width: 28px; height: 28px; border-radius: var(--radius-sm); background: var(--accent);
+                display: grid; place-items: center; font-size: 15px; font-weight: 700; color: #fff;
+                flex-shrink: 0; }
+  .brand-name { font-size: 16px; font-weight: 700; letter-spacing: .1px; white-space: nowrap; }
+  .crumb-sep { color: var(--faint); }
+  .crumb-project { color: var(--muted); font-size: 14px; font-weight: 500; white-space: nowrap;
+                   overflow: hidden; text-overflow: ellipsis; }
+  .top-summary { display: flex; align-items: center; gap: 8px; }
+  .sum-pill { height: 26px; border-radius: 999px; padding: 0 12px; display: inline-flex;
+              align-items: center; gap: 6px; font-size: 12px; font-weight: 500; white-space: nowrap; }
+  .sum-pill .dot { width: 6px; height: 6px; border-radius: 3px; }
+  .sum-pill.sky { background: var(--sky-soft); color: var(--sky); }
+  .sum-pill.sky .dot { background: var(--sky); }
+  .sum-pill.violet { background: var(--violet-soft); color: var(--violet); }
+  .sum-pill.violet .dot { background: var(--violet); }
+  .sum-pill.green { background: var(--green-soft); color: var(--green); }
+  .sum-pill.green .dot { background: var(--green); }
+  .console-btn { height: 32px; padding: 0 12px; display: inline-flex; align-items: center; gap: 6px; }
+  .console-btn .glyph { color: var(--accent-bright); font-family: var(--mono); font-weight: 700; font-size: 13px; }
+
+  /* ---------- 3-pane shell ---------- */
+  #app { display: flex; flex-direction: column; height: 100vh; min-height: 0; }
+  .shell { display: grid; grid-template-columns: 260px 1fr 420px;
+           height: calc(100vh - 56px); min-height: 0; }
+  .pane { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+  .pane-head { padding: 18px 16px 12px; border-bottom: 1px solid var(--border);
+               display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+  .pane-body { flex: 1; overflow-y: auto; min-height: 0; }
+
+  /* ---------- left: projects ---------- */
+  #projects { background: var(--sidebar); border-right: 1px solid var(--border); }
+  #projects .pane-head { padding: 18px 18px 8px; border-bottom: none; justify-content: space-between; }
+  #projects .pane-head .count { font-size: 11px; color: var(--faint); font-weight: 500; }
+  .proj-list { padding: 4px 14px 8px; display: flex; flex-direction: column; gap: 4px; }
+  .proj { display: flex; align-items: center; gap: 10px; width: 100%;
+          text-align: left; background: transparent; border: 1px solid transparent;
+          border-radius: var(--radius-md); padding: 9px 10px; cursor: pointer; color: var(--txt);
+          font-weight: 400; }
+  .proj:hover { background: var(--elev); border-color: transparent; }
+  .proj.sel { background: var(--accent-soft); border-color: var(--accent-deep); }
+  .proj .ico { width: 30px; height: 30px; border-radius: 8px; flex-shrink: 0;
+               display: grid; place-items: center; font-size: 13px; font-weight: 700;
+               background: var(--elev); color: var(--muted); }
+  .proj.sel .ico { background: var(--accent); color: #fff; }
+  .proj .meta { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 2px; }
+  .proj .nm { font-size: 13.5px; font-weight: 600; white-space: nowrap;
+              overflow: hidden; text-overflow: ellipsis; }
+  .proj .st { font-size: 11.5px; color: var(--muted); }
+  .proj .st.miss { color: var(--red); }
+  .proj .dot { width: 8px; height: 8px; border-radius: 4px; flex-shrink: 0; background: var(--green); }
+  .proj .dot.miss { background: var(--red); }
+  .sidebar-sec { padding: 12px 14px 4px; }
+  .proj-tools { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 8px 14px 14px; }
+  .proj-tools button { height: 38px; background: var(--elev); border-color: var(--border); }
+  .sidebar-card { margin: 0 14px 14px; background: var(--panel); border: 1px solid var(--border);
+                  border-radius: var(--radius-md); padding: 12px; display: flex;
+                  flex-direction: column; gap: 8px; }
+  .sidebar-card h3 { margin: 0; font-size: 12.5px; font-weight: 600; }
+  .sidebar-card input, .sidebar-card textarea { width: 100%; }
+  .sidebar-card .hint { font-size: 11.5px; color: var(--faint); line-height: 1.45; }
+  .sidebar-card .row { display: flex; gap: 6px; }
+  .sidebar-card .row button { flex: 1; }
+  .sidebar-card label.check { font-size: 12px; color: var(--muted); display: flex; gap: 6px;
+                              align-items: center; }
+  .sidebar-card label.check input { width: auto; }
+
+  /* ---------- middle: changes ---------- */
+  #changes { background: var(--canvas); }
+  .main-head { padding: 20px 22px 12px; display: flex; align-items: center;
+               justify-content: space-between; gap: 12px; flex-shrink: 0; }
+  .main-head .title-group { min-width: 0; }
+  .main-head h2 { font-size: 20px; margin: 0 0 3px; font-weight: 700; }
+  .main-head .count { font-size: 12px; color: var(--muted); }
+  .filters { display: flex; gap: 8px; flex-wrap: wrap; padding: 0 22px 14px; flex-shrink: 0; }
+  .chip { background: var(--panel); border: 1px solid var(--border); color: var(--muted);
+          border-radius: 999px; padding: 4px 13px; height: 28px; font-size: 12px; cursor: pointer;
+          display: inline-flex; align-items: center; gap: 5px; }
+  .chip:hover { color: var(--txt); border-color: var(--border2); background: var(--panel); }
+  .chip.on { background: var(--accent-deep); border-color: var(--accent); color: #fff; font-weight: 600; }
+  .chip .n { opacity: .75; font-weight: 400; }
+  .chip.on .n { opacity: .85; }
+  .list-wrap { flex: 1; overflow-y: auto; padding: 0 22px 16px; min-height: 0; }
+  .list-head, .change-row { display: grid; grid-template-columns: 76px minmax(0, 1fr) 112px 78px 88px;
+                            align-items: center; gap: 12px; }
+  .list-head { padding: 0 14px 6px; }
+  .list-head span { font-size: 10.5px; font-weight: 600; letter-spacing: .08em; color: var(--faint);
+                    text-transform: uppercase; }
+  .change-row { background: var(--panel); border: 1px solid var(--border);
+                border-radius: var(--radius-md); padding: 12px 14px; margin-bottom: 6px;
+                cursor: pointer; transition: border-color .15s, background .15s; }
+  .change-row:hover { border-color: var(--border2); background: #121d33; }
+  .change-row.sel { background: var(--accent-soft); border-color: var(--accent-deep);
+                    box-shadow: inset 3px 0 0 var(--accent); }
+  .change-row .c-id { font-family: var(--mono); font-size: 12px; color: var(--faint); }
+  .change-row.sel .c-id { color: var(--accent-bright); }
+  .change-row .c-title { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+  .change-row .c-title .t { font-size: 13.5px; font-weight: 500; color: var(--txt);
+                            overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .change-row.sel .c-title .t { font-weight: 600; }
+  .change-row .c-title .p { font-family: var(--mono); font-size: 11px; color: var(--faint);
+                            overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .change-row .c-actor { color: var(--muted); font-size: 12.5px; overflow: hidden;
+                         text-overflow: ellipsis; white-space: nowrap; }
+  .change-row .c-when { color: var(--muted); font-size: 12px; white-space: nowrap; }
+  .pill { display: inline-flex; align-items: center; justify-content: center; height: 24px;
+          min-width: 96px; padding: 0 10px; border-radius: 999px; font-size: 11.5px;
+          font-weight: 600; white-space: nowrap; }
+  .pill.active { background: var(--sky-soft); color: var(--sky); }
+  .pill.verified { background: var(--green-soft); color: var(--green); }
+  .pill.submitted { background: var(--violet-soft); color: var(--violet); }
+  .pill.landed { background: var(--slate-soft); color: var(--slate); }
+  .pill.discarded { background: var(--red-soft); color: var(--red); }
+  .drop-notice { background: var(--red-soft); color: var(--red); border: 1px solid var(--red);
+                 border-radius: var(--radius-sm); padding: 8px 10px; font-size: 12.5px; margin-top: 8px; }
+  button.danger { background: var(--red-soft); color: var(--red); border-color: var(--red); }
+  button.danger:hover { background: #4e1e24; border-color: var(--red); }
+  button.recover { background: var(--green-soft); color: var(--green); border-color: var(--green); }
+  button.recover:hover { background: #15473b; border-color: var(--green); }
+  .empty { padding: 44px 16px; text-align: center; color: var(--muted); font-size: 13px; }
+
+  /* ---------- right: detail ---------- */
+  #detail { background: var(--sidebar); border-left: 1px solid var(--border); }
+  .detail-head { padding: 20px 20px 14px; display: flex; flex-direction: column;
+                 gap: 8px; flex-shrink: 0; }
+  .detail-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .detail-id { font-family: var(--mono); font-size: 12px; color: var(--accent-bright); }
+  .detail-title { font-size: 18px; font-weight: 700; line-height: 1.25; margin: 0; }
+  .detail-sub { font-size: 12px; color: var(--muted); }
+  .d-actions { display: flex; gap: 6px; flex-wrap: wrap; padding: 0 20px 16px; flex-shrink: 0; }
+  .d-actions button { height: 34px; padding: 0 10px; }
+  .d-scroll { flex: 1; overflow-y: auto; min-height: 0; border-top: 1px solid var(--border); }
+  .d-body { padding: 16px 20px 20px; display: flex; flex-direction: column; gap: 16px; }
+  .d-sec { display: flex; flex-direction: column; gap: 6px; }
+  .d-sec h3 { font-size: 10.5px; text-transform: uppercase; letter-spacing: .08em;
+              color: var(--faint); margin: 0; font-weight: 600; }
+  .d-sec .body { font-size: 13px; line-height: 1.5; white-space: pre-wrap; word-break: break-word; }
+  .d-sec .body.empty-note { color: var(--faint); font-style: italic; }
+  .files { display: flex; flex-direction: column; gap: 5px; }
+  .file { display: flex; align-items: baseline; gap: 8px; font-size: 12px; font-family: var(--mono); }
+  .file .fp { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis;
+              white-space: nowrap; color: var(--txt); }
+  .file .fs { color: var(--muted); flex-shrink: 0; font-family: inherit; font-size: 11px; }
+  .file .add { color: var(--green); font-weight: 500; }
+  .file .del { color: var(--red); font-weight: 500; }
+  .checks { display: flex; flex-direction: column; gap: 7px; }
+  .check { display: flex; align-items: center; gap: 8px; font-size: 12.5px; }
+  .check .cb { flex-shrink: 0; font-weight: 700; font-size: 10px; width: 46px; height: 20px;
+               border-radius: var(--radius-sm); display: grid; place-items: center; }
+  .check .cb.pass { background: var(--green-soft); color: var(--green); }
+  .check .cb.fail { background: var(--red-soft); color: var(--red); }
+  .check .cb.untr { background: var(--amber-soft); color: var(--amber); }
+  .check .cn { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .check .ct { color: var(--muted); flex-shrink: 0; font-size: 11px; }
+  .meta-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .meta-chip { height: 24px; border-radius: var(--radius-sm); background: var(--panel);
+               border: 1px solid var(--border); padding: 0 8px; display: inline-flex;
+               align-items: center; font-size: 11px; color: var(--muted); font-family: var(--mono); }
+  .d-placeholder { padding: 44px 20px; text-align: center; color: var(--muted);
+                   font-size: 13px; line-height: 1.6; }
+
+  /* ---------- console drawer (v4.18 A3) ---------- */
+  /* A full-width bottom drawer hosting the xterm.js terminal. It lives outside
+     #app so render() never destroys the live terminal; a header bar toggles it. */
+  #console { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
+             display: flex; flex-direction: column; background: var(--panel);
+             border-top: 1px solid var(--border); box-shadow: 0 -10px 30px rgba(0,0,0,.45); }
+  #console.hidden .console-body { display: none; }
+  #console.hidden { border-top: none; }
+  .console-head { display: flex; align-items: center; gap: 8px; padding: 0 16px; height: 36px;
+                  border-bottom: 1px solid var(--border); flex-shrink: 0; }
+  #console.hidden .console-head { border-bottom: none; }
+  .console-head .ttl { font-size: 12.5px; font-weight: 600; letter-spacing: .1px; }
+  .console-head .stat { font-size: 11px; color: var(--muted); background: var(--elev);
+                        border: 1px solid var(--border); border-radius: 999px; padding: 2px 9px;
+                        font-family: var(--mono); }
+  .console-head .stat.live { color: var(--green); background: var(--green-soft); border-color: transparent; }
+  .console-head .spacer { flex: 1; }
+  .console-head button { padding: 3px 9px; font-size: 11.5px; }
+  .console-body { height: 200px; padding: 8px 12px; min-height: 0; background: var(--inset); }
+  /* xterm needs an explicit height on its host or it renders 0px tall. */
+  #terminal { width: 100%; height: 100%; }
+  /* When the drawer is open, keep the main shell from hiding behind it. */
+  body.console-open .shell { height: calc(100vh - 56px - 236px); }
+
+  /* ---------- overseer (no project selected) ---------- */
+  .overseer { flex: 1; overflow-y: auto; padding: 32px 24px 48px; }
+  .overseer-inner { max-width: 1020px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+  .overseer h1 { font-size: 24px; margin: 0 0 4px; font-weight: 700; }
+  .overseer .lead { color: var(--muted); font-size: 13px; }
+  .proj-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+  .proj-card { display: flex; align-items: center; gap: 12px; text-align: left; width: 100%;
+               background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius-md);
+               padding: 14px; color: var(--txt); cursor: pointer; font-weight: 400; }
+  .proj-card:hover { background: var(--elev); border-color: var(--border2); }
+  .proj-card .ico { width: 36px; height: 36px; border-radius: 10px; flex-shrink: 0;
+                    display: grid; place-items: center; font-size: 14px; font-weight: 700;
+                    background: var(--accent-soft); color: var(--accent-bright); }
+  .proj-card .meta { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 3px; }
+  .proj-card .nm { font-size: 14px; font-weight: 600; }
+  .proj-card .st { font-size: 12px; color: var(--muted); }
+  .proj-card .st.miss { color: var(--red); }
+  .proj-card .root { font-family: var(--mono); font-size: 11px; color: var(--faint);
+                     overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .register-card { background: var(--panel); border: 1px solid var(--border);
+                   border-radius: var(--radius-md); padding: 18px; display: flex;
+                   flex-direction: column; gap: 10px; max-width: 520px; }
+  .register-card h3 { margin: 0; font-size: 14px; font-weight: 600; }
+  .register-card input { width: 100%; }
+  .register-card label { font-size: 12px; color: var(--muted); display: flex; gap: 6px; align-items: center; }
+  .register-card label input { width: auto; }
+  .register-card .hint { font-size: 11.5px; color: var(--faint); line-height: 1.45; }
+  .register-card button { align-self: flex-start; }
+
+  /* ---------- toast ---------- */
+  #toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
+           background: var(--elev); border: 1px solid var(--border2); border-radius: 10px;
+           padding: 9px 16px; font-size: 13px; box-shadow: 0 10px 30px rgba(0,0,0,.5);
+           opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 60;
+           max-width: 80vw; }
+  #toast.show { opacity: 1; }
+  #toast.err { border-color: #7f2a30; color: #fca5a5; }
+
+  /* ---------- narrow screens ---------- */
+  @media (max-width: 1200px) {
+    .shell { grid-template-columns: 230px 1fr; }
+    #detail { display: none; }
+  }
+  @media (max-width: 860px) {
+    .top-summary { display: none; }
+  }
+  @media (max-width: 760px) {
+    .shell { grid-template-columns: 1fr; }
+    #projects { display: none; }
+    .list-head { display: none; }
+    .change-row { grid-template-columns: 70px minmax(0, 1fr) 108px; }
+    .change-row .c-actor, .change-row .c-when { display: none; }
+  }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="toast"></div>
+<!-- v4.18 A3: the terminal console drawer. Outside #app so a re-render never
+     tears down the live terminal. Hidden until the user opens it. -->
+<div id="console" class="hidden">
+  <div class="console-head">
+    <span class="ttl">Console</span>
+    <span class="stat" id="consoleStat">not connected</span>
+    <span class="spacer"></span>
+    <button class="ghost" id="consoleRestart" title="start a new shell">restart</button>
+    <button class="ghost" id="consoleToggle" title="collapse or expand">▾ hide</button>
+  </div>
+  <div class="console-body"><div id="terminal"></div></div>
+</div>
+<script>
+const $ = (s) => document.querySelector(s);
+let token = sessionStorage.getItem('marktrail-token') || '';
+
+// --- client state ---
+let state = {
+  project: '',        // selected project name
+  snap: null,         // selected project's (capped) snapshot
+  overview: [],       // every registered project's summary
+  entryCount: 0, shown: 0, limit: 30,
+  selectedId: null,   // change selected in the detail pane
+  filter: 'all',      // status filter chip
+  ignoreSources: [],  // .gitignore / exclude files present (v4.4)
+  ignoredCount: 0,    // files the ignore rules exclude (v4.4)
+  codeCheck: '',      // v4.9: advisory code-graph check message (from verify)
+};
+
+function api(path, opts = {}) {
+  return fetch(path, {
+    ...opts,
+    headers: { 'Content-Type': 'application/json', 'X-Marktrail-Token': token, ...(opts.headers || {}) },
+  }).then(async (r) => {
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(data.error || ('HTTP ' + r.status));
+    return data;
+  });
+}
+
+function esc(s) { return String(s ?? '').replace(/[&<>\"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+
+function toast(msg, isErr) {
+  const t = $('#toast');
+  t.textContent = msg;
+  t.className = isErr ? 'show err' : 'show';
+  clearTimeout(t._h);
+  t._h = setTimeout(() => { t.className = ''; }, 2600);
+}
+
+function relTime(iso) {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  if (isNaN(d)) return iso;
+  const s = Math.floor((Date.now() - d.getTime()) / 1000);
+  if (s < 60) return 'just now';
+  if (s < 3600) return Math.floor(s / 60) + 'm ago';
+  if (s < 86400) return Math.floor(s / 3600) + 'h ago';
+  if (s < 86400 * 30) return Math.floor(s / 86400) + 'd ago';
+  return d.toISOString().slice(0, 10);
+}
+
+// --- login ---
+function renderLogin() {
+  $('#app').innerHTML = `
+    <div id="login">
+      <div class="login-brand">
+        <div class="brand-mark">M</div>
+        <h1>Marktrail</h1>
+      </div>
+      <div class="sub">Local tray app — sign in to view the ledger</div>
+      <input id="pw" type="password" placeholder="Password" autofocus>
+      <button class="primary" id="go">Sign in</button>
+      <div id="msg"></div>
+    </div>`;
+  $('#go').onclick = async () => {
+    try {
+      const res = await api('/api/login', { method: 'POST', body: JSON.stringify({ password: $('#pw').value }) });
+      token = res.token;
+      sessionStorage.setItem('marktrail-token', token);
+      loadState();
+    } catch (e) { $('#msg').innerHTML = '<div class="error">' + esc(e.message) + '</div>'; }
+  };
+  $('#pw').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('#go').click(); });
+}
+
+async function tryAutoLogin() {
+  try {
+    const res = await api('/api/login', { method: 'POST', body: JSON.stringify({ password: '' }) });
+    if (res.token) {
+      token = res.token;
+      sessionStorage.setItem('marktrail-token', token);
+      return true;
+    }
+  } catch (e) { /* login required — show the form */ }
+  return false;
+}
+
+// --- data ---
+async function loadState(project) {
+  const q = project ? '?project=' + encodeURIComponent(project) : '';
+  const data = await api('/api/state' + q);
+  state.snap = data.snap || null;
+  state.overview = data.overview || [];
+  state.entryCount = data.entryCount ?? (state.snap ? (state.snap.entries || []).length : 0);
+  state.shown = data.shown ?? (state.snap ? (state.snap.entries || []).length : 0);
+  state.limit = data.limit ?? 30;
+  state.ignoreSources = data.ignoreSources || [];
+  state.ignoredCount = data.ignoredCount ?? 0;
+  const prevProject = state.project;
+  if (project) state.project = project;
+  else if (data.project) state.project = data.project;
+  // Keep the selection if it is still present; otherwise pick the newest.
+  const entries = state.snap ? (state.snap.entries || []) : [];
+  if (!entries.some((e) => e.frontmatter.id === state.selectedId)) {
+    state.selectedId = entries.length ? entries[0].frontmatter.id : null;
+  }
+  render();
+  // v4.18 A3: when the selected project changes, point the console at the new
+  // project's shell (a session is bound to one project root).
+  if (state.project !== prevProject) syncConsoleProject();
+}
+
+// --- rendering ---
+function render() {
+  if (!state.snap) { renderNoProject(); return; }
+  renderShell();
+  renderProjects();
+  renderChanges();
+  renderDetail();
+}
+
+// topbar builds the shared top bar. The right side shows live counts (when a
+// project is open) and the console toggle.
+function topbar(crumb, summary) {
+  return `
+    <div class="topbar">
+      <div class="top-left">
+        <div class="brand-mark">M</div>
+        <span class="brand-name">Marktrail</span>
+        <span class="crumb-sep">/</span>
+        <span class="crumb-project">${esc(crumb)}</span>
+      </div>
+      <div class="top-right">
+        <div class="top-summary">${summary || ''}</div>
+        <button class="console-btn" id="topConsoleBtn" title="show or hide the console"><span class="glyph">›_</span>Console</button>
+      </div>
+    </div>`;
+}
+
+function bindTopbar() {
+  const b = $('#topConsoleBtn');
+  if (b) b.onclick = () => toggleConsole();
+}
+
+function renderShell() {
+  const all = (state.snap && state.snap.entries) || [];
+  const active = all.filter((e) => e.frontmatter.status === 'active').length;
+  const review = all.filter((e) => e.frontmatter.status === 'submitted').length;
+  const summary = `
+    ${active ? `<span class="sum-pill sky"><span class="dot"></span>${active} in progress</span>` : ''}
+    ${review ? `<span class="sum-pill violet"><span class="dot"></span>${review} for review</span>` : ''}`;
+  $('#app').innerHTML = `
+    ${topbar(state.project || state.snap.config.projectName, summary)}
+    <div class="shell">
+      <div class="pane" id="projects"></div>
+      <div class="pane" id="changes"></div>
+      <div class="pane" id="detail"></div>
+    </div>`;
+  bindTopbar();
+}
+
+function renderProjects() {
+  const el = $('#projects');
+  const items = state.overview.map((p) => {
+    const sel = p.name === state.project;
+    let st;
+    if (!p.exists) {
+      st = 'missing root';
+    } else if (p.foldedInto) {
+      st = 'folded into ' + p.foldedInto + ' · permanent';
+    } else if (p.archived) {
+      st = 'archived · recoverable';
+    } else {
+      st = p.active + ' in progress · ' + p.total + ' total';
+    }
+    const badge = p.foldedInto ? ' <span class="badge" title="permanently folded">folded</span>'
+      : (p.archived ? ' <span class="badge" title="archived (recoverable)">archived</span>' : '');
+    return `
+      <button class="proj ${sel ? 'sel' : ''}" data-proj="${esc(p.name)}" title="${esc(p.root)}">
+        <span class="ico">${esc((p.name[0] || '?').toUpperCase())}</span>
+        <span class="meta">
+          <span class="nm">${esc(p.name)}${badge}</span>
+          <span class="st ${p.exists ? '' : 'miss'}">${esc(st)}</span>
+        </span>
+        <span class="dot ${p.exists ? '' : 'miss'}"></span>
+      </button>`;
+  }).join('');
+  el.innerHTML = `
+    <div class="pane-head">
+      <span class="eyebrow">Projects</span>
+      <span class="count">${state.overview.length}</span>
+    </div>
+    <div class="pane-body">
+      <div class="proj-list">${items || '<div class="empty">No projects registered yet.</div>'}</div>
+      <div class="sidebar-sec"><span class="eyebrow">Tools</span></div>
+      <div class="proj-tools">
+        <button class="ghost" id="openTerm" title="Open a terminal at the selected project (headless from Marktrail's side)">Terminal</button>
+        <button class="ghost" id="openEdit" title="Open the selected project in the best available editor (fresh, $EDITOR, VS Code, notepad)">Edit</button>
+        <button class="ghost" id="openFeedback" title="Open a bug report / feedback as a tracked change (CHG)">Feedback</button>
+        <button class="ghost" id="openConnect" title="Run the orchestrator connection flow: cgc quality → project inbox → compare → conflict decision (v4.14)">Connect</button>
+        <button class="ghost" id="openFold" title="Permanently fold this project into another (human-gated; even recover cannot bring it back)">Fold into…</button>
+        <button class="ghost" id="openArchive" title="Quiet this project (recoverable; hidden from the default list)">Archive</button>
+      </div>
+      <div class="sidebar-card" id="foldForm" style="display:none">
+        <h3>Fold into… <span style="color:var(--danger,#e5484d);font-weight:600">PERMANENT</span></h3>
+        <div class="hint" style="color:var(--danger,#e5484d)">⚠ Folding is permanent. Even 'recover' cannot bring a folded project back. Its files are copied into the survivor's folded/ folder and the leftovers deleted.</div>
+        <label class="check"><input type="checkbox" id="foldConfirm"> I understand this is permanent and cannot be undone</label>
+        <select id="foldInto" title="The project to consolidate into"></select>
+        <button class="primary" id="foldRun" disabled>Fold project</button>
+        <div id="foldResult" style="font-size:11.5px;color:var(--muted);white-space:pre-wrap"></div>
+      </div>
+      <div class="sidebar-card" id="archiveForm" style="display:none">
+        <h3>Archive project</h3>
+        <div class="hint">Archiving quietes this project (hidden from the default list). It stays recoverable — 'marktrail projects unarchive &lt;name&gt;' restores it. Unlike a fold, this is not permanent.</div>
+        <button class="primary" id="archiveRun">Archive project</button>
+        <div id="archiveResult" style="font-size:11.5px;color:var(--muted);white-space:pre-wrap"></div>
+      </div>
+      <div class="sidebar-card" id="connectForm" style="display:none">
+        <h3>Connect</h3>
+        <input id="cnChange" placeholder="change id (optional, e.g. CHG-031)">
+        <input id="cnOrch" placeholder="orchestrator (e.g. agent:claude, human:vscode)">
+        <textarea id="cnPrompt" placeholder="Your prompt / instruction for this connection (optional)…" style="min-height:60px"></textarea>
+        <button class="primary" id="cnRun">Run connection</button>
+        <div id="cnResult" style="font-size:11.5px;color:var(--muted);white-space:pre-wrap"></div>
+        <div class="hint">The connection flow reads the project's own agent-message mailbox, runs cgc over the change, compares the signals, and asks you to decide any conflict.</div>
+      </div>
+      <div class="sidebar-card" id="feedbackForm" style="display:none">
+        <h3>Feedback</h3>
+        <textarea id="fbText" placeholder="Describe the bug or feedback…" style="min-height:70px"></textarea>
+        <div class="row">
+          <button class="primary" id="fbSend">Send feedback</button>
+          <button class="ghost" id="fbPull" title="Pull the agent-message (SAMP) inbox and turn messages addressed to marktrail into CHGs">Pull messages</button>
+        </div>
+        <div class="hint">Feedback becomes a CHG entry. Agents can also file feedback via agent-message (SAMP v1) addressed to "marktrail".</div>
+      </div>
+      <div class="sidebar-card" id="projForm">
+        <h3>＋ Register project</h3>
+        <input id="newName" placeholder="project name">
+        <input id="newRoot" placeholder="C:\\path\\to\\project">
+        <label class="check"><input type="checkbox" id="newScaffold" checked> create recommended folders if missing</label>
+        <button class="primary" id="addProj">Register</button>
+        <div class="hint">Recommended layout: src/ = project files, seed/ = inspiration, ICM/ = agent context, agent/ = agent notes, blood/ = Blood pseudocode (needs a package manifest — 'blood new' or package.blood; proved via 'blood check' + 'blood test' in the run check); the top level is for version managers and helpers.</div>
+      </div>
+    </div>`;
+  el.querySelectorAll('[data-proj]').forEach((b) => {
+    b.onclick = () => loadState(b.dataset.proj);
+  });
+  // v4.7: project tools — terminal + editor. Both launch headless from
+  // Marktrail's side (the server applies CREATE_NO_WINDOW); the windows
+  // themselves belong to the user.
+  $('#openTerm').onclick = () => runProjectAction('terminal', 'terminal opened');
+  $('#openEdit').onclick = () => runProjectAction('edit', 'editor opened');
+  // v4.19 (CHG-077): fold (permanent, human-gated) + archive (recoverable,
+  // human-gated). The fold form requires an explicit "I understand this is
+  // permanent" checkbox before the Fold button enables (the user's
+  // "checkbox workflow on the web UI").
+  $('#openFold').onclick = () => {
+    const f = $('#foldForm');
+    const showing = f.style.display !== 'none';
+    f.style.display = showing ? 'none' : 'flex';
+    $('#archiveForm').style.display = 'none';
+    if (!showing) {
+      // Populate the "fold into" dropdown with every OTHER project.
+      const sel = $('#foldInto');
+      sel.innerHTML = state.overview
+        .filter((p) => p.name !== state.project && !p.foldedInto)
+        .map((p) => `<option value="${esc(p.name)}">${esc(p.name)}</option>`)
+        .join('');
+      if (!sel.options.length) {
+        sel.innerHTML = '<option value="">(no other project to fold into)</option>';
+      }
+      $('#foldConfirm').checked = false;
+      $('#foldRun').disabled = true;
+      $('#foldResult').textContent = '';
+    }
+  };
+  $('#foldConfirm').onchange = () => {
+    $('#foldRun').disabled = !$('#foldConfirm').checked;
+  };
+  $('#foldRun').onclick = async () => {
+    const into = $('#foldInto').value;
+    if (!into) { toast('choose a project to fold into', true); return; }
+    if (!$('#foldConfirm').checked) { toast('confirm the permanent warning first', true); return; }
+    try {
+      const res = await api('/api/action', { method: 'POST', body: JSON.stringify({ action: 'foldproject', params: { old: state.project, into } }) });
+      $('#foldResult').textContent =
+        'Folded ' + state.project + ' into ' + into + '.\n' +
+        'final CHG (old): ' + (res.finalChg || '?') + '\n' +
+        'absorb CHG (new): ' + (res.absorbChg || '?') + '\n' +
+        'files copied: ' + (res.copiedFiles || 0) + ' → folded/' + state.project + '\n' +
+        (res.deletedRoot ? 'old root removed' : 'old root kept (not empty)');
+      toast('folded ' + state.project + ' into ' + into);
+      loadState();
+    } catch (e) { toast(e.message, true); }
+  };
+  $('#openArchive').onclick = () => {
+    const f = $('#archiveForm');
+    const showing = f.style.display !== 'none';
+    f.style.display = showing ? 'none' : 'flex';
+    $('#foldForm').style.display = 'none';
+    $('#archiveResult').textContent = '';
+  };
+  $('#archiveRun').onclick = async () => {
+    try {
+      const res = await api('/api/action', { method: 'POST', body: JSON.stringify({ action: 'archiveproject', params: { name: state.project } }) });
+      $('#archiveResult').textContent = 'Archived ' + state.project + ' (recoverable via unarchive).';
+      toast('archived ' + state.project);
+      loadState();
+    } catch (e) { toast(e.message, true); }
+  };
+  // v4.13: feedback / bug-report intake from the UI. The form opens inline;
+  // "Send feedback" files a CHG, "Pull agent-messages" reads the SAMP inbox.
+  $('#openFeedback').onclick = () => {
+    const f = $('#feedbackForm');
+    f.style.display = f.style.display === 'none' ? 'flex' : 'none';
+  };
+  $('#fbSend').onclick = async () => {
+    const text = $('#fbText').value.trim();
+    if (!text) { toast('feedback text is required', true); return; }
+    try {
+      const res = await api('/api/action', { method: 'POST', body: JSON.stringify({ project: state.project, action: 'feedback', params: { text } }) });
+      toast('opened ' + (res.id || 'feedback') + ': ' + (res.title || ''));
+      $('#fbText').value = '';
+      loadState();
+    } catch (e) { toast(e.message, true); }
+  };
+  $('#fbPull').onclick = async () => {
+    try {
+      const res = await api('/api/action', { method: 'POST', body: JSON.stringify({ project: state.project, action: 'feedback-pull', params: {} }) });
+      if (!res.installed) { toast('agent-message not installed — see "marktrail feedback status"', true); return; }
+      toast(res.messages + ' agent-message(s) → ' + (res.created || []).length + ' CHG(s)');
+      loadState();
+    } catch (e) { toast(e.message, true); }
+  };
+  // v4.14: the orchestrator connection flow from the UI. Runs the ordered
+  // steps (cgc quality → project inbox → compare → conflict decision) and
+  // shows the outcome inline.
+  $('#openConnect').onclick = () => {
+    const f = $('#connectForm');
+    f.style.display = f.style.display === 'none' ? 'flex' : 'none';
+  };
+  $('#cnRun').onclick = async () => {
+    try {
+      const res = await api('/api/action', { method: 'POST', body: JSON.stringify({ project: state.project, action: 'connect', params: { id: $('#cnChange').value.trim(), orchestrator: $('#cnOrch').value.trim(), prompt: $('#cnPrompt').value.trim() } }) });
+      const c = res.connect || {};
+      let lines = [];
+      lines.push('message folder: ' + (res.messageFolder || '(none)'));
+      if (c.quality) {
+        lines.push((c.quality.passed ? '✅' : '⚠️') + ' quality (cgc): ' + (c.quality.message || ''));
+      }
+      lines.push('inbox messages: ' + (c.messages || []).length);
+      if (res.icmContext && res.icmContext.hasICM) {
+        lines.push('ICM context: ' + res.icmContext.path + ' (' + (res.icmContext.files || []).length + ' file(s))');
+      } else {
+        lines.push('ICM context: none yet');
+      }
+      const conflicts = c.conflicts || [];
+      lines.push('conflicts: ' + conflicts.length + ' — decision: ' + (c.decision || 'none'));
+      for (const cf of conflicts) {
+        lines.push('  ⚠️ [' + cf.source + '] ' + cf.detail);
+      }
+      $('#cnResult').textContent = lines.join('\\n');
+      if (conflicts.length > 0) toast(conflicts.length + ' conflict(s) need your decision', true);
+      else toast('no conflicts — signals agree');
+      loadState();
+    } catch (e) { toast(e.message, true); }
+  };
+  $('#addProj').onclick = async () => {
+    try {
+      await api('/api/action', { method: 'POST', body: JSON.stringify({ action: 'addproject', params: { name: $('#newName').value, root: $('#newRoot').value, scaffold: $('#newScaffold').checked ? 'true' : 'false' } }) });
+      toast('registered ' + $('#newName').value);
+      loadState();
+    } catch (e) { toast(e.message, true); }
+  };
+}
+
+// runProjectAction fires a project-level action (terminal/edit) against the
+// selected project and toasts the result. v4.19: terminal/edit route to the
+// in-browser ConPTY console (no visible external terminal window).
+async function runProjectAction(action, okMsg) {
+  try {
+    const res = await api('/api/action', { method: 'POST', body: JSON.stringify({ project: state.project, action, params: {} }) });
+    if (res && res.openConsole) {
+      openConsoleForAction(res.command || '');
+      toast(okMsg + ' (in console)');
+      return;
+    }
+    toast(okMsg);
+  } catch (e) { toast(e.message, true); }
+}
+
+const FILTERS = ['all', 'active', 'verified', 'submitted', 'landed', 'discarded'];
+
+// v4.5: friendly wording. The on-disk status values stay Markline-compatible
+// (active/verified/submitted/landed/discarded); the UI shows the plain-language label.
+// Same idea for the action buttons: "land" is shown as "Approve".
+const STATUS_LABELS = {
+  active: 'In Progress',
+  verified: 'Checked',
+  submitted: 'For Review',
+  landed: 'Approved',
+  discarded: 'Discarded',
+  draft: 'Draft',
+};
+const ACTION_LABELS = {
+  sync: 'Snapshot',
+  verify: 'Run Checks',
+  submit: 'Send for Review',
+  land: 'Approve',
+  reopen: 'Reopen',
+  drop: 'Drop',
+  recover: 'Recover',
+};
+function statusLabel(s) { return STATUS_LABELS[s] || s; }
+function actionLabel(a) { return ACTION_LABELS[a] || a; }
+
+function renderChanges() {
+  const el = $('#changes');
+  const all = state.snap.entries || [];
+  const entries = state.filter === 'all' ? all : all.filter((e) => e.frontmatter.status === state.filter);
+  // When a filter hides the selected entry, follow the first visible one so
+  // the detail pane never shows a change that is not in the table.
+  if (entries.length && !entries.some((e) => e.frontmatter.id === state.selectedId)) {
+    state.selectedId = entries[0].frontmatter.id;
+  }
+  const chips = FILTERS.map((f) => {
+    const n = f === 'all' ? all.length : all.filter((e) => e.frontmatter.status === f).length;
+    const label = f === 'all' ? 'All' : statusLabel(f);
+    return `<button class="chip ${state.filter === f ? 'on' : ''}" data-f="${f}">${esc(label)} <span class="n">${n}</span></button>`;
+  }).join('');
+  const rows = entries.map((e) => {
+    const fm = e.frontmatter;
+    const path = (fm.files_touched && fm.files_touched.length)
+      ? fm.files_touched.map((f) => f.path).join(', ')
+      : (e.relativePath || '');
+    return `
+      <div class="change-row ${fm.id === state.selectedId ? 'sel' : ''}" data-id="${esc(fm.id)}">
+        <span class="c-id">${esc(fm.id)}</span>
+        <span class="c-title">
+          <span class="t">${esc(fm.title)}</span>
+          <span class="p" title="${esc(path)}">${esc(path)}</span>
+        </span>
+        <span><span class="pill ${esc(fm.status)}" title="${esc(fm.status)}">${esc(statusLabel(fm.status))}</span></span>
+        <span class="c-actor">${esc(fm.actor)}</span>
+        <span class="c-when">${esc(relTime(fm.updated_at))}</span>
+      </div>`;
+  }).join('');
+  const capped = state.entryCount > state.shown
+    ? ` · showing newest ${state.shown} of ${state.entryCount}`
+    : '';
+  const ign = state.ignoreSources.length
+    ? ` · ${state.ignoredCount} file${state.ignoredCount === 1 ? '' : 's'} ignored (${state.ignoreSources.join(', ')})`
+    : '';
+  el.innerHTML = `
+    <div class="main-head">
+      <div class="title-group">
+        <h2>Changes</h2>
+        <span class="count">${esc(state.project || state.snap.config.projectName)}${capped}${ign}</span>
+      </div>
+    </div>
+    <div class="filters">${chips}</div>
+    <div class="list-wrap">
+      ${rows ? `<div class="list-head"><span>ID</span><span>Title</span><span>Status</span><span>Actor</span><span>Updated</span></div>${rows}` : '<div class="empty">No changes' + (state.filter === 'all' ? ' yet.' : ' with status “' + statusLabel(state.filter) + '”.') + '</div>'}
+    </div>`;
+  el.querySelectorAll('.chip').forEach((c) => {
+    c.onclick = () => { state.filter = c.dataset.f; renderChanges(); renderDetail(); };
+  });
+  el.querySelectorAll('.change-row[data-id]').forEach((tr) => {
+    tr.onclick = () => { state.selectedId = tr.dataset.id; renderChanges(); renderDetail(); };
+  });
+}
+
+function renderDetail() {
+  const el = $('#detail');
+  const e = (state.snap.entries || []).find((x) => x.frontmatter.id === state.selectedId);
+  if (!e) {
+    el.innerHTML = `
+      <div class="detail-head"><span class="eyebrow">Change detail</span></div>
+      <div class="d-placeholder">Select a change to see its intent, files, checks and review notes.</div>`;
+    return;
+  }
+  const fm = e.frontmatter;
+  const files = (fm.files_touched || []);
+  const checks = (fm.checks || []);
+  // v4.8: the UI gate mode comes from the ledger config. "enforce" keeps the
+  // v4.7 behavior (Approve only on submitted entries); "disable" (default)
+  // shows Approve on any agent-prepared entry, because the engine never
+  // required submit-before-land anyway.
+  const gateMode = (state.snap && state.snap.config && state.snap.config.uiGateMode) || 'disable';
+  const actions = [];
+  if (fm.status === 'active') {
+    actions.push(`<button data-act="sync" data-id="${esc(fm.id)}" title="sync">${esc(actionLabel('sync'))}</button>`);
+    actions.push(`<button data-act="verify" data-id="${esc(fm.id)}" title="verify">${esc(actionLabel('verify'))}</button>`);
+  }
+  if (fm.status === 'active' || fm.status === 'verified') {
+    actions.push(`<button data-act="submit" data-id="${esc(fm.id)}" title="submit">${esc(actionLabel('submit'))}</button>`);
+  }
+  if (gateMode === 'enforce') {
+    if (fm.status === 'submitted') {
+      actions.push(`<button class="primary" data-act="land" data-id="${esc(fm.id)}" title="land (human only)">${esc(actionLabel('land'))}</button>`);
+    }
+  } else {
+    if (fm.status === 'active' || fm.status === 'verified' || fm.status === 'submitted') {
+      actions.push(`<button class="primary" data-act="land" data-id="${esc(fm.id)}" title="land (human only)">${esc(actionLabel('land'))}</button>`);
+    }
+  }
+  if (fm.status === 'landed') {
+    actions.push(`<button data-act="reopen" data-id="${esc(fm.id)}" title="reopen">${esc(actionLabel('reopen'))}</button>`);
+  }
+  // v4.19: Drop applies only to a CHG item that is not already landed or discarded.
+  if (/^CHG-\d+$/.test(fm.id || '') && fm.status !== 'landed' && fm.status !== 'discarded') {
+    actions.push(`<button class="danger" data-act="drop" data-id="${esc(fm.id)}" title="drop (discard decision; soft gated)">${esc(actionLabel('drop'))}</button>`);
+  }
+  // v4.19: Recover restores a discarded CHG like "restore from recycle bin";
+  // hard gated to the human user by the engine.
+  if (/^CHG-\d+$/.test(fm.id || '') && fm.status === 'discarded') {
+    actions.push(`<button class="recover" data-act="recover" data-id="${esc(fm.id)}" title="recover (human only; restores a discarded CHG)">${esc(actionLabel('recover'))}</button>`);
+  }
+  const fileRows = files.length
+    ? files.map((f) => `
+        <div class="file">
+          <span class="fp" title="${esc(f.path)}">${esc(f.path)}</span>
+          <span class="fs">${esc(f.status)}</span>
+          <span class="add">+${f.insertions}</span>
+          <span class="del">-${f.deletions}</span>
+        </div>`).join('')
+    : '<div class="body empty-note">No tracked file changes recorded yet.</div>';
+  const checkRows = checks.length
+    ? checks.map((c) => {
+        const cls = c.status === 'passed' ? 'pass' : c.status === 'failed' ? 'fail' : 'untr';
+        const badge = c.status === 'passed' ? 'PASS' : c.status === 'failed' ? 'FAIL' : 'UNTRUSTED';
+        return `
+          <div class="check">
+            <span class="cb ${cls}">${badge}</span>
+            <span class="cn" title="${esc(c.command)}">${esc(c.name)}</span>
+            <span class="ct">${c.durationMs}ms</span>
+          </div>`;
+      }).join('')
+    : '<div class="body empty-note">No checks have run yet. Use “Run Checks” to verify this change.</div>';
+  el.innerHTML = `
+    <div class="detail-head">
+      <div class="detail-top">
+        <span class="detail-id">${esc(fm.id)}</span>
+        <span class="pill ${esc(fm.status)}" title="${esc(fm.status)}">${esc(statusLabel(fm.status))}</span>
+      </div>
+      ${fm.status === 'discarded' ? '<div class="drop-notice">Discarded — decision dropped; never completed and will not be implemented. Only the human user can recover it.</div>' : ''}
+      <h2 class="detail-title">${esc(fm.title)}</h2>
+      <span class="detail-sub">${esc(fm.actor)} · updated ${esc(relTime(fm.updated_at))}${fm.branch ? ' · branch ' + esc(fm.branch) : ''}</span>
+    </div>
+    <div class="d-actions">${actions.join('')}</div>
+    <div class="d-scroll">
+      <div class="d-body">
+        <div class="d-sec">
+          <h3>Intent &amp; scope</h3>
+          <div class="body ${e.intent ? '' : 'empty-note'}">${esc(e.intent || 'No intent recorded.')}</div>
+        </div>
+        <div class="d-sec">
+          <h3>Files (${files.length})</h3>
+          <div class="files">${fileRows}</div>
+        </div>
+        <div class="d-sec">
+          <h3>Checks (${checks.length})</h3>
+          <div class="checks">${checkRows}</div>
+        </div>
+        <div class="d-sec">
+          <h3>Code graph</h3>
+          <div class="body ${state.codeCheck ? '' : 'empty-note'}">${esc(state.codeCheck || 'No code-graph check run yet.')}</div>
+        </div>
+        <div class="d-sec">
+          <h3>Details</h3>
+          <div class="meta-chips">
+            <span class="meta-chip">branch: ${esc(fm.branch || '—')}</span>
+            <span class="meta-chip">head: ${esc(fm.head_sha || '—')}</span>
+            <span class="meta-chip">created ${esc(relTime(fm.created_at))}</span>
+            <span class="meta-chip">approved ${esc(fm.landed_at ? relTime(fm.landed_at) : '—')}</span>
+            <span class="meta-chip">${esc(e.relativePath || '—')}</span>
+          </div>
+        </div>
+        <div class="d-sec">
+          <h3>Review &amp; memory notes</h3>
+          <div class="body ${e.reviewNotes ? '' : 'empty-note'}">${esc(e.reviewNotes || 'No review notes.')}</div>
+        </div>
+      </div>
+    </div>`;
+  el.querySelectorAll('[data-act]').forEach((b) => {
+    b.onclick = async () => {
+      const act = b.dataset.act, id = b.dataset.id;
+      // v4.19: soft gate the drop button with the same warning the CLI prints.
+      if (act === 'drop') {
+        const ok = confirm('Drop ' + id + '?\n\nIts decision will be discarded: the CHG stays recorded in the ledger as discarded, never completed, and will not be implemented.');
+        if (!ok) return;
+      }
+      // v4.19: recovering a discarded CHG is for the human user only.
+      if (act === 'recover') {
+        const ok = confirm('Recover ' + id + '?\n\nThis restores the discarded decision back to In Progress. Recovering a discarded CHG is hard gated to the human user — autonomous agents must not do this.');
+        if (!ok) return;
+      }
+      // v4.18 A4: reveal the console so the user watches the action's output live
+      // instead of a fire-and-forget toast. (The log lines stream from the server
+      // over /api/console/ws and render into the terminal.)
+      openConsoleForAction();
+      try {
+        const res = await api('/api/action', { method: 'POST', body: JSON.stringify({ project: state.project, action: act, params: { id } }) });
+        // v4.9: surface the advisory code-graph check from verify/review.
+        const cc = (res && res.verify && res.verify.codeCheck) || null;
+        state.codeCheck = cc ? (cc.message || (cc.available ? 'code-graph check ok' : 'skipped')) : '';
+        toast(actionLabel(act) + ': ' + id + ' done');
+        loadState(state.project);
+      } catch (err) { toast(err.message, true); }
+    };
+  });
+}
+
+// openConsoleForAction reveals the console drawer (opening the terminal on first
+// use) so an action's live output is visible. No-op if the console is already
+// open or xterm failed to load.
+function openConsoleForAction() {
+  const drawer = $('#console');
+  if (!drawer) return;
+  if (drawer.classList.contains('hidden')) {
+    drawer.classList.remove('hidden');
+    document.body.classList.add('console-open');
+    const t = $('#consoleToggle');
+    if (t) t.textContent = '▾ hide';
+  }
+  ensureTerminal();
+  if (termFit) { try { termFit.fit(); } catch (e) { /* ignore */ } }
+}
+
+// renderNoProject is the overseer view shown when no project is selected:
+// every registered project with its status, plus registration. Marktrail has
+// no default project — the user picks one to open.
+function renderNoProject() {
+  $('#app').innerHTML = `
+    ${topbar('no project selected', '')}
+    <div class="overseer">
+      <div class="overseer-inner">
+        <div>
+          <h1>Projects</h1>
+          <div class="lead">Pick a project to open its ledger.</div>
+        </div>
+        <div class="proj-grid">
+          ${state.overview.map((p) => `
+            <button class="proj-card" data-proj="${esc(p.name)}" title="${esc(p.root)}">
+              <span class="ico">${esc((p.name[0] || '?').toUpperCase())}</span>
+              <span class="meta">
+                <span class="nm">${esc(p.name)}</span>
+                <span class="st ${p.exists ? '' : 'miss'}">${p.exists ? p.active + ' in progress · ' + p.total + ' total' : 'missing root'}</span>
+                <span class="root">${esc(p.root)}</span>
+              </span>
+            </button>`).join('') || '<div class="empty">No projects registered yet — add one below.</div>'}
+        </div>
+        <div class="register-card">
+          <h3>Register project</h3>
+          <input id="newName" placeholder="project name">
+          <input id="newRoot" placeholder="C:\\path\\to\\project">
+          <label><input type="checkbox" id="newScaffold" checked> create recommended folders if missing</label>
+          <button class="primary" id="addProj">＋ Register project</button>
+          <div class="hint">Recommended layout: src/ = project files, seed/ = inspiration, ICM/ = agent context, agent/ = agent notes, blood/ = Blood pseudocode (needs a package manifest — 'blood new' or package.blood; proved via 'blood check' + 'blood test' in the run check); the top level is for version managers and helpers.</div>
+        </div>
+      </div>
+    </div>`;
+  bindTopbar();
+  document.querySelectorAll('[data-proj]').forEach((b) => {
+    b.onclick = () => loadState(b.dataset.proj);
+  });
+  $('#addProj').onclick = async () => {
+    try {
+      await api('/api/action', { method: 'POST', body: JSON.stringify({ action: 'addproject', params: { name: $('#newName').value, root: $('#newRoot').value, scaffold: $('#newScaffold').checked ? 'true' : 'false' } }) });
+      toast('registered ' + $('#newName').value);
+      loadState();
+    } catch (e) { toast(e.message, true); }
+  };
+}
+
+// ============================================================ console (v4.18 A3)
+// The in-browser terminal. It talks to the A2 WebSocket endpoint
+// (/api/terminal/ws), which streams a captured process's output as binary frames
+// and control messages ({type:session|exit|error}) as JSON text frames.
+//
+// Why not AttachAddon verbatim: AttachAddon binds socket.onmessage to write
+// *everything* it receives into the terminal. That would render A2's JSON control
+// frames as garbage glyphs. So we do what AttachAddon does internally by hand —
+// terminal.onData -> socket.send, socket.onmessage -> terminal.write — but
+// demultiplex first: binary frames are output (write them), text frames are JSON
+// control (handle them). AttachAddon/FitAddon are still loaded and FitAddon is
+// used for sizing; the attach logic is simply inlined so the control channel
+// survives.
+let term = null;          // xterm.Terminal instance (kept across re-renders)
+let termFit = null;       // FitAddon instance
+let termSocket = null;    // live WebSocket to /api/terminal/ws
+let termSessionId = '';   // id of the session we are attached to (for reconnect)
+let termReady = false;    // terminal opened in the DOM at least once
+let consoleSocket = null; // v4.18 A4: WebSocket to /api/console/ws (action logs)
+
+function consoleStat(msg) {
+  const el = $('#consoleStat');
+  if (!el) return;
+  el.textContent = msg;
+  el.classList.toggle('live', /^connected|^session/.test(msg));
+}
+
+// v4.18 A4: colour map for console log levels (ANSI SGR). The action logs render
+// into the same xterm terminal as the interactive shell, so they use the terminal's
+// own escape handling rather than DOM styling.
+const CONSOLE_LEVEL_COLOR = {
+  info: '\x1b[36m',   // cyan
+  ok: '\x1b[32m',     // green
+  warn: '\x1b[33m',   // yellow
+  err: '\x1b[31m',    // red
+  muted: '\x1b[90m',  // grey
+};
+
+// connectConsoleLog opens the action-log WebSocket (one per tab). Lines arrive as
+// {level,text} JSON and are written into the console terminal. It is idempotent
+// and reconnects if the socket drops, so a page refresh or a transient blip does
+// not silence the console.
+function connectConsoleLog() {
+  if (consoleSocket && (consoleSocket.readyState === WebSocket.OPEN || consoleSocket.readyState === WebSocket.CONNECTING)) {
+    return;
+  }
+  const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+  const url = proto + '//' + location.host + '/api/console/ws?token=' + encodeURIComponent(token);
+  let sock;
+  try { sock = new WebSocket(url); } catch (e) { return; }
+  consoleSocket = sock;
+  sock.onmessage = (ev) => {
+    let m;
+    try { m = JSON.parse(ev.data); } catch (e) { return; }
+    writeConsoleLine(m.level || 'info', m.text || '');
+  };
+  sock.onclose = () => {
+    consoleSocket = null;
+    // Reconnect shortly (the server may be restarting); avoid a tight loop.
+    setTimeout(connectConsoleLog, 3000);
+  };
+  sock.onerror = () => { /* onclose follows */ };
+}
+
+// writeConsoleLine renders one action-log line into the console terminal with its
+// level colour. If the terminal is not open yet (drawer never shown), the line is
+// buffered so it is not lost once the console is first opened.
+let consoleBuffer = [];
+function writeConsoleLine(level, text) {
+  const color = CONSOLE_LEVEL_COLOR[level] || '';
+  const line = (color ? color + text + '\x1b[0m' : text) + '\r\n';
+  if (termReady && term) {
+    try { term.write(line); } catch (e) { /* terminal busy */ }
+  } else {
+    consoleBuffer.push(line);
+    if (consoleBuffer.length > 200) consoleBuffer.shift(); // cap the backlog
+  }
+}
+
+// flushConsoleBuffer writes any buffered log lines into a now-open terminal.
+function flushConsoleBuffer() {
+  if (!termReady || !term) return;
+  for (const line of consoleBuffer) {
+    try { term.write(line); } catch (e) { /* ignore */ }
+  }
+  consoleBuffer = [];
+}
+
+// openConsole wires the drawer's header buttons once. Safe to call repeatedly.
+function initConsoleControls() {
+  const drawer = $('#console');
+  if (!drawer || drawer._wired) return;
+  drawer._wired = true;
+  $('#consoleToggle').onclick = () => toggleConsole();
+  $('#consoleRestart').onclick = () => restartTerminal();
+  // Keep the terminal fitted to its container when the window changes size.
+  window.addEventListener('resize', () => { if (termFit) { try { termFit.fit(); } catch (e) { /* not open yet */ } } });
+  // v4.18 A4: subscribe to action logs as soon as the app loads (the console may
+  // be hidden, but lines are buffered until the terminal is first opened).
+  connectConsoleLog();
+}
+
+function openConsoleForAction(command) {
+  const drawer = $('#console');
+  if (!drawer) return;
+  drawer.classList.remove('hidden');
+  $('#consoleToggle').textContent = '▾ hide';
+  const t = document.querySelector('#topConsoleBtn');
+  if (t) { t.textContent = '▾ Console'; t.classList.add('live'); }
+  ensureTerminal(command || undefined);
+  if (!command) connectTerminal();
+  if (termFit) { try { termFit.fit(); } catch (e) { /* ignore */ } }
+  if (term) { try { term.focus(); } catch (e) { /* ignore */ } }
+}
+
+function toggleConsole() {
+  const drawer = $('#console');
+  const hidden = drawer.classList.toggle('hidden');
+  document.body.classList.toggle('console-open', !hidden);
+  $('#consoleToggle').textContent = hidden ? '▸ show' : '▾ hide';
+  if (!hidden) {
+    // The drawer was just revealed: make sure a terminal exists and is fitted.
+    ensureTerminal();
+    if (termFit) { try { termFit.fit(); } catch (e) { /* ignore */ } }
+    if (term) { try { term.focus(); } catch (e) { /* ignore */ } }
+  }
+}
+
+// ensureTerminal creates the xterm terminal + addons on first use and opens it
+// in #terminal. Subsequent calls are no-ops.
+function ensureTerminal(command) {
+  if (termReady) {
+    if (command) connectTerminal(command);
+    return;
+  }
+  if (typeof Terminal === 'undefined') { consoleStat('xterm.js failed to load'); return; }
+  term = new Terminal({
+    convertEol: false,
+    cursorBlink: true,
+    fontFamily: 'ui-monospace, "Cascadia Code", "Consolas", monospace',
+    fontSize: 13,
+    theme: { background: '#0b1324', foreground: '#e8eefc', cursor: '#5b8cff', selectionBackground: '#24408e' },
+    scrollback: 2000,
+  });
+  termFit = new FitAddon.FitAddon();
+  term.loadAddon(termFit);
+  term.open($('#terminal'));
+  termReady = true;
+  // Any keystroke the user types goes to the process stdin (see sendToSocket).
+  term.onData((data) => sendToSocket(data));
+  // Report the terminal's size so the pseudo-console matches the viewer.
+  term.onResize(({ cols, rows }) => sendControl({ type: 'resize', cols, rows }));
+  // v4.18 A4: replay any action-log lines that arrived before the console opened.
+  flushConsoleBuffer();
+  connectTerminal(command);
+}
+
+// connectTerminal opens the WebSocket to the A2 endpoint for the current
+// project, resuming termSessionId if we already have one (page refresh).
+function connectTerminal() {
+  if (!state.project) { consoleStat('select a project to open a console'); return; }
+  if (termSocket && termSocket.readyState === WebSocket.OPEN) return;
+  const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+  let url = proto + '//' + location.host + '/api/terminal/ws'
+    + '?project=' + encodeURIComponent(state.project)
+    + '&token=' + encodeURIComponent(token);
+  if (termSessionId) url += '&session=' + encodeURIComponent(termSessionId);
+  let sock;
+  try { sock = new WebSocket(url); } catch (e) { consoleStat('console connect failed'); return; }
+  sock.binaryType = 'arraybuffer';
+  termSocket = sock;
+  sock.onopen = () => { consoleStat('connected'); };
+  sock.onmessage = (ev) => handleTermMessage(ev);
+  sock.onclose = () => {
+    consoleStat('disconnected');
+    if (term) term.write('\r\n\x1b[90m[console disconnected]\x1b[0m\r\n');
+    termSocket = null;
+  };
+  sock.onerror = () => { /* onclose follows; status set there */ };
+}
+
+// handleTermMessage demultiplexes A2 frames: binary = process output, text =
+// JSON control (session handshake, exit, error).
+function handleTermMessage(ev) {
+  if (ev.data instanceof ArrayBuffer) {
+    // Process output (already decoded by the terminal from the ConPTY's VT
+    // stream). Write it straight through.
+    if (term) term.write(new Uint8Array(ev.data));
+    return;
+  }
+  // Text frame: a JSON control message.
+  let m;
+  try { m = JSON.parse(ev.data); } catch (e) { return; }
+  if (m.type === 'session') {
+    termSessionId = m.id || '';
+    consoleStat('session ' + (termSessionId || '?') + ' · pid ' + (m.pid || '?'));
+  } else if (m.type === 'exit') {
+    consoleStat('process exited');
+    if (term) term.write('\r\n\x1b[90m[process exited]\x1b[0m\r\n');
+    termSessionId = '';
+  } else if (m.type === 'error') {
+    consoleStat('error: ' + (m.error || 'unknown'));
+    if (term) term.write('\r\n\x1b[91m' + esc(m.error || 'error') + '\x1b[0m\r\n');
+  }
+}
+
+// sendToSocket forwards typed input to the process stdin as a binary frame.
+function sendToSocket(data) {
+  if (termSocket && termSocket.readyState === WebSocket.OPEN) {
+    termSocket.send(new TextEncoder().encode(data));
+  }
+}
+
+// sendControl sends a JSON control frame (resize) as text.
+function sendControl(obj) {
+  if (termSocket && termSocket.readyState === WebSocket.OPEN) {
+    termSocket.send(JSON.stringify(obj));
+  }
+}
+
+// restartTerminal drops the current session and starts a fresh shell.
+function restartTerminal() {
+  termSessionId = '';
+  if (termSocket) { try { termSocket.close(); } catch (e) { /* ignore */ } termSocket = null; }
+  if (term) { try { term.reset(); } catch (e) { /* ignore */ } }
+  connectTerminal();
+}
+
+// openConsoleForProject is called after the project changes so the console
+// follows the selected project (reconnecting to a new session for it).
+function syncConsoleProject() {
+  if (!termReady) return; // not opened yet; ensureTerminal will use the new project
+  // The session is bound to a project root; switching projects means a new shell.
+  termSessionId = '';
+  if (termSocket) { try { termSocket.close(); } catch (e) { /* ignore */ } termSocket = null; }
+  if (term) { try { term.reset(); } catch (e) { /* ignore */ } }
+  connectTerminal();
+}
+
+(async () => {
+  initConsoleControls();
+  if (token) { try { await loadState(); return; } catch (e) { /* fall through */ } }
+  if (await tryAutoLogin()) { try { await loadState(); return; } catch (e) { /* fall through */ } }
+  renderLogin();
+})();
+</script>
+</body>
+</html>
