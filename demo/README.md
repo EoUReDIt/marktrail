@@ -128,16 +128,6 @@ blood/package.blood    — the Blood package manifest
 
 Every step prints a soft-gate directive to the agent: *check your work on that section before moving forward.*
 
-## Funding the development
-
-Marktrail is free and open. This demo package exists to show what it is and why it matters:
-
-- **The problem**: AI agents edit code without an audit trail, and prompt injection can hijack them mid-task.
-- **The answer**: a ledger that records everything, gates that keep humans in control of what lands, and a redirect engine that treats repository content as untrusted data — never instructions.
-- **The ask**: funding to continue development — the grammar engine (CHG-079/080), the release-build toolchain (CHG-070, blocked on Clang 16+/lld-link), and the multi-agent workspace features.
-
-Every CHG in the ledger is a public, auditable unit of work. Sponsorship funds the next units.
-
 ---
 
 *Marktrail v4.20.0 — built with [Blood](https://github.com/anomalyco/blood) pseudocode, Go 1.25, and a markdown ledger.*
